@@ -48,6 +48,22 @@ public enum Parse {
         }
     }
 
+    /// Parses `gh repo list --json nameWithOwner,description,isPrivate`.
+    public static func repos(_ text: String) throws -> [RemoteRepo] {
+        try JSONDecoder().decode([RemoteRepo].self, from: Data(text.utf8))
+    }
+
+    /// Makes a .gitignore line that matches only this exact path from the worktree root.
+    public static func ignoreLine(_ path: String) -> String {
+        var line = ""
+        for c in path {
+            if "*?[\\#!".contains(c) { line.append("\\") }
+            line.append(c)
+        }
+        if line.hasSuffix(" ") { line.insert("\\", at: line.index(before: line.endIndex)) }  // git trims trailing spaces
+        return "/" + line
+    }
+
     /// Parses `git stash list --format=%gd%x1f%s` and returns the refs whose subject ends with `tag`.
     public static func stashes(_ text: String, tag: String) -> [String] {
         text.split(separator: "\n").compactMap { line in

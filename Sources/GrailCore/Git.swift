@@ -72,6 +72,12 @@ public enum Git {
         return path
     }
 
+    /// Your own GitHub repos, newest first.
+    public static func listRepos() async throws -> [RemoteRepo] {
+        let fields = "nameWithOwner,description,isPrivate"
+        return try Parse.repos(try await Shell.run("gh", ["repo", "list", "--limit", "1000", "--json", fields], in: "/"))
+    }
+
     // MARK: Worktree status
 
     public static func changes(_ wt: String) async throws -> [FileChange] {
@@ -138,6 +144,18 @@ public enum Git {
         try await git(["add", "-A", "--"] + included, wt)
         if !skipped.isEmpty { try await git(["reset", "-q", "--"] + skipped, wt) }
         try await git(["commit", "-q", "-m", message], wt)
+    }
+
+    /// Adds an untracked file to the .gitignore at the worktree root.
+    public static func ignore(_ wt: String, file: FileChange) throws {
+        guard file.isUntracked else {
+            throw ShellError(command: "ignore", code: 1, output: "Only untracked files can be ignored. Git keeps tracking \(file.path).")
+        }
+        let url = URL(fileURLWithPath: wt).appendingPathComponent(".gitignore")
+        var text = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+        if !text.isEmpty && !text.hasSuffix("\n") { text += "\n" }
+        text += Parse.ignoreLine(file.path) + "\n"
+        try text.write(to: url, atomically: true, encoding: .utf8)
     }
 
     public static func push(_ wt: String) async throws {

@@ -44,6 +44,10 @@ extension AppModel {
         await perform("Reset file", on: wt) { try await Git.resetFile(wt, file: file); return file.path }
     }
 
+    func ignore(_ wt: String, _ file: FileChange) async {
+        await perform("Add to .gitignore", on: wt) { try Git.ignore(wt, file: file); return file.path }
+    }
+
     func undoAll(_ wt: String) async {
         await perform("Undo all changes", on: wt) { try await Git.undoAll(wt); return nil }
     }

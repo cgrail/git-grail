@@ -28,6 +28,11 @@ struct FilesPane: View {
                             .help("Reset this file. Redo brings it back.")
                     }
                     .tag(f.path)
+                    .contextMenu {
+                        Button("Add to .gitignore") { Task { await model.ignore(wt, f) } }
+                            .disabled(!f.isUntracked)
+                        Button("Reset File") { Task { await model.resetFile(wt, f) } }
+                    }
                 }
             }
             .overlay { if model.files.isEmpty { Text("No changes").foregroundStyle(.secondary) } }

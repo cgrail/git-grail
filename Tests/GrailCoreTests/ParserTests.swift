@@ -70,3 +70,14 @@ import Testing
 @Test func standardActionLogLivesInApplicationSupport() {
     #expect(ActionLog.standard.file.path.hasSuffix("Application Support/GitGrail/actions.jsonl"))
 }
+
+@Test func parsesRepoList() throws {
+    let repos = try Parse.repos(#"[{"nameWithOwner":"a/b","description":null,"isPrivate":true}]"#)
+    #expect(repos == [RemoteRepo(nameWithOwner: "a/b", description: nil, isPrivate: true)])
+    #expect(repos[0].id == "a/b")
+}
+
+@Test func ignoreLineEscapesPatternCharacters() {
+    #expect(Parse.ignoreLine("dir/a.txt") == "/dir/a.txt")
+    #expect(Parse.ignoreLine("#a*[b]?!\\ ") == "/\\#a\\*\\[b]\\?\\!\\\\\\ ")
+}

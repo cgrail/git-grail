@@ -21,17 +21,18 @@ open dist/GitGrail.app
 To install the app, copy `dist/GitGrail.app` to `/Applications`.
 The build needs only the Xcode Command Line Tools. For development, `swift run GitGrail` also starts the app.
 
-Run the tests:
+Run the tests and see the coverage of each core file:
 
 ```sh
-swift test --enable-code-coverage
+./scripts/test.sh
 ```
 
 ## How it works
 
 ### Projects and worktrees
 
-- Add an existing repo with **+ → Add Existing Repo…**, or clone one with **+ → Clone with gh…**.
+- Add an existing repo with **+ → Add Existing Repo…**.
+- To clone, select **+ → Clone from GitHub…**. The sheet lists your repos with `gh repo list`. Search the list, or type any `owner/name`.
 - The sidebar shows a tree: project → worktrees. Each row has a status icon, the number of changed files, and ↑ahead ↓behind.
 - One worktree always has the main branch. If no worktree has it, the app creates `<repo>.worktrees/main` next to the repo.
 - **New Worktree** creates a feature branch from `origin/main` in `<repo>.worktrees/<branch>`.
@@ -59,6 +60,7 @@ The app checks for conflicts with `git merge-tree`, in memory. It does not chang
 - The worktree page lists the changed files. Select a file to see its diff.
 - Clear the checkbox of a file to leave it out of the commit.
 - The reset button of a file removes its changes.
+- To ignore an untracked file, right-click it and select **Add to .gitignore**. The app adds the exact path to the `.gitignore` at the worktree root.
 - **Undo All** removes all changes of the worktree. **Redo** brings back the last removed changes.
   Undo and reset save the changes with `git stash`, so Redo can always restore them.
 - **Push** runs `git push -u origin HEAD`. **Pull Request** pushes and runs `gh pr create --fill`.

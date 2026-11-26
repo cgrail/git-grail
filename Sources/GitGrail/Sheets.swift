@@ -1,4 +1,5 @@
 import AppKit
+import GrailCore
 import SwiftUI
 
 struct LogView: View {
@@ -51,15 +52,43 @@ struct NewWorktreeSheet: View {
     }
 }
 
+/// Lists your GitHub repos with gh. You can also type any `owner/name`.
 struct CloneSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @ViewState private var repo = ""
     @ViewState private var parent = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Developer").path
+    @ViewState private var repos: [RemoteRepo] = []
+    @ViewState private var loadError: String?
+    @ViewState private var loading = true
+    @ViewState private var search = ""
+
+    private var filtered: [RemoteRepo] {
+        search.isEmpty ? repos : repos.filter {
+            $0.nameWithOwner.localizedCaseInsensitiveContains(search) || ($0.description ?? "").localizedCaseInsensitiveContains(search)
+        }
+    }
 
     var body: some View {
-        Form {
-            Text("Clone with gh").font(.headline)
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Clone from GitHub").font(.headline)
+            TextField("Search", text: $search, prompt: Text("Search your repos"))
+            List(filtered, selection: Binding { repo } set: { repo = $0 ?? "" }) { r in
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack {
+                        Text(r.nameWithOwner)
+                        if r.isPrivate { Image(systemName: "lock").foregroundStyle(.secondary).help("Private") }
+                    }
+                    if let d = r.description, !d.isEmpty {
+                        Text(d).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                }
+                .tag(r.nameWithOwner)
+            }
+            .overlay {
+                if loading { ProgressView() }
+                else if let loadError { Text(loadError).foregroundStyle(.red).padding() }
+            }
             TextField("Repo", text: $repo, prompt: Text("owner/name"))
             HStack {
                 TextField("Folder", text: $parent)
@@ -74,7 +103,11 @@ struct CloneSheet: View {
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding()
-        .frame(width: 480)
+        .frame(width: 520, height: 540)
+        .task {
+            do { repos = try await Git.listRepos() } catch { loadError = "Cannot list your repos with gh.\n\(error)" }
+            loading = false
+        }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {

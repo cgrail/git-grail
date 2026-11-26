@@ -189,3 +189,22 @@ struct Fixture {
     let error = await #expect(throws: ShellError.self) { try await Shell.run("git", ["nope"], in: "/") }
     #expect(error?.description.contains("git nope failed") == true)
 }
+
+@Test func ignoreAddsUntrackedFilesToGitignore() async throws {
+    let f = try await Fixture()
+    try f.write(f.repo, ".gitignore", "build")  // no newline at the end
+    try f.write(f.repo, "a.txt", "changed\n")
+    try f.write(f.repo, "odd #*[1].txt", "x\n")
+    for file in try await Git.changes(f.repo) where file.path != ".gitignore" {
+        if file.isUntracked { try Git.ignore(f.repo, file: file) }
+        else { #expect(throws: ShellError.self) { try Git.ignore(f.repo, file: file) } }
+    }
+    #expect(f.read(f.repo, ".gitignore") == "build\n/odd \\#\\*\\[1].txt\n")
+    #expect(try await Git.changes(f.repo).map(\.path).sorted() == [".gitignore", "a.txt"])
+}
+
+@Test func cloneReportsGhError() async throws {
+    let f = try await Fixture()
+    let error = await #expect(throws: ShellError.self) { try await Git.clone("a/b/c/d", into: f.root) }  // gh rejects it offline
+    #expect(error?.output.contains("OWNER/REPO") == true)
+}

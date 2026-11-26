@@ -61,7 +61,7 @@ struct ContentView: View {
                     .help(model.lastSync.map { "Last sync: \($0.formatted(date: .omitted, time: .standard))" } ?? "Sync")
                 Menu {
                     Button("Add Existing Repo…") { addProjectPanel(model) }
-                    Button("Clone with gh…") { showClone = true }
+                    Button("Clone from GitHub…") { showClone = true }
                 } label: { Label("Add Project", systemImage: "plus") }
                 Button { showLog.toggle() } label: { Label("Action Log", systemImage: "list.bullet.rectangle") }
             }

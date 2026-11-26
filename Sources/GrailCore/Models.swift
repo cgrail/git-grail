@@ -26,6 +26,14 @@ public struct FileChange: Hashable, Sendable, Identifiable {
     public var paths: [String] { [path] + (oldPath.map { [$0] } ?? []) }
 }
 
+/// A repo on GitHub, as `gh repo list --json` gives it.
+public struct RemoteRepo: Decodable, Hashable, Sendable, Identifiable {
+    public let nameWithOwner: String
+    public let description: String?
+    public let isPrivate: Bool
+    public var id: String { nameWithOwner }
+}
+
 public enum SyncState: Sendable {
     case upToDate, behind, conflict, unknown
 }

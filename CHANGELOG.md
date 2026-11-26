@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Clone from GitHub lists your repos from `gh`. You can search the list.
+- You can add an untracked file to `.gitignore` from its right-click menu.
 - Git Grail is a native macOS git client. It runs the `git` and `gh` tools and uses their login.
 - The sidebar shows projects and their worktrees with a status: up to date, behind main, or conflict with main.
 - One worktree always has the main branch. Every 90 seconds the app fetches and resets it to `origin/main`.
