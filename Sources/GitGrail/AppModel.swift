@@ -46,6 +46,8 @@ final class AppModel {
     var diff = ""
     var excluded: [String: Set<String>] = [:]  // worktree path -> files to leave out of the commit
     var pullRequests: [String: PullRequestInfo] = [:]  // worktree path -> its pull request
+    var pullRequestFiles: [String: [FileDiff]] = [:]  // worktree path -> the files of its pull request
+    var selectedPullRequestFile: String?
     var busy = false
     var syncing = false
     var lastSync: Date?
@@ -171,6 +173,17 @@ final class AppModel {
             pullRequests[wt] = PullRequestInfo(pr: try await Git.pullRequest(wt))
         } catch {
             pullRequests[wt] = PullRequestInfo(error: "\(error)")
+        }
+    }
+
+    /// Loads the diff of the pull request from GitHub, one entry per file.
+    func loadPullRequestDiff(_ wt: String) async {
+        do {
+            let files = try await Git.pullRequestDiff(wt)
+            pullRequestFiles[wt] = files
+            if !files.contains(where: { $0.path == selectedPullRequestFile }) { selectedPullRequestFile = files.first?.path }
+        } catch {
+            fail("Load pull request diff", worktree(wt).map { "\($0.0.name) / \($0.1.name)" } ?? wt, error)
         }
     }
 

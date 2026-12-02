@@ -28,7 +28,7 @@ struct PullRequestPane: View {
                 .multilineTextAlignment(.center)
                 .textSelection(.enabled)
             Button("Create Pull Request") { Task { await model.createPullRequest(wt) } }
-                .help(canCreate ? "Push and create a pull request with gh" : "Commit a change first")
+                .help(canCreate ? "Push and create a pull request with gh. The branch description is the title." : "Commit a change first")
                 .disabled(!canCreate || model.busy)
         }
         .padding()
@@ -50,9 +50,14 @@ struct PullRequestPane: View {
                     }
                     .fixedSize()
                     .disabled(model.busy)
+                } else if pr.isMerged {
+                    Button("Remove Worktree") { Task { await model.removeMerged(wt) } }
+                        .help("Remove the worktree and its local branch")
+                        .disabled(model.busy)
                 }
             }
             .padding(8)
+            PullRequestStatus(pr: pr).padding(.horizontal, 8).padding(.bottom, 8)
             Divider()
             WebPageView(url: pr.url, version: pr.updatedAt)
             Divider()
@@ -68,7 +73,7 @@ struct PullRequestPane: View {
                             presenting: mergeMethod) { m in
             Button(m.label) { Task { await model.merge(wt, method: m) } }
         } message: { _ in
-            Text("GitHub merges the branch into main. The worktree and the branch stay.")
+            Text("GitHub merges the branch into main. Then the app removes the worktree and its local branch.")
         }
     }
 }

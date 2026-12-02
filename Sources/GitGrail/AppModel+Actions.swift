@@ -41,8 +41,27 @@ extension AppModel {
         await perform("Comment on pull request", on: wt) { try await Git.comment(wt, text); return text }
     }
 
+    /// Adds a review comment on one line of a file of the pull request.
+    func commentLine(_ wt: String, path: String, _ anchor: DiffAnchor, _ text: String) async -> Bool {
+        guard let pr = pullRequests[wt]?.pr else { return false }
+        return await perform("Comment on line", on: wt) {
+            try await Git.commentLine(wt, pr: pr, path: path, at: anchor, text)
+            return "\(path):\(anchor.line) \(text)"
+        }
+    }
+
+    /// Merges the pull request, then removes the worktree and its branch.
     func merge(_ wt: String, method: MergeMethod) async {
-        await perform("Merge pull request", on: wt) { try await Git.merge(wt, method: method); return method.rawValue }
+        guard await perform("Merge pull request", on: wt, { try await Git.merge(wt, method: method); return method.rawValue }) else { return }
+        await removeMerged(wt)
+    }
+
+    /// Removes the worktree and its local branch after the pull request is merged.
+    func removeMerged(_ wt: String) async {
+        guard let (p, _) = worktree(wt) else { return }
+        if await perform("Remove merged worktree", on: wt, { try await Git.removeMerged(repo: p.path, wt: wt); return wt }) {
+            selection = .project(p.path)
+        }
     }
 
     func commit(_ wt: String, message: String) async {
@@ -50,6 +69,20 @@ extension AppModel {
         await perform("Commit", on: wt) {
             try await Git.commit(wt, message: message, excluded: skip)
             return message
+        }
+    }
+
+    /// Asks the claude CLI for a commit message for the files in the commit. Returns nil if it fails.
+    func suggestCommitMessage(_ wt: String) async -> String? {
+        let skip = excluded[wt] ?? []
+        let target = worktree(wt).map { "\($0.0.name) / \($0.1.name)" } ?? wt
+        do {
+            let text = try await Git.suggestCommitMessage(wt, excluded: skip)
+            record("Suggest commit message", target, ok: true, text)
+            return text
+        } catch {
+            fail("Suggest commit message", target, error)
+            return nil
         }
     }
 
@@ -69,12 +102,12 @@ extension AppModel {
         await perform("Redo changes", on: wt) { try await Git.redo(wt); return nil }
     }
 
-    func addWorktree(project path: String, branch: String) async {
+    func addWorktree(project path: String, branch: String, description: String) async {
         guard let p = project(path) else { return }
         busy = true
         defer { busy = false }
         do {
-            let wt = try await Git.addWorktree(repo: path, branch: branch, main: p.main)
+            let wt = try await Git.addWorktree(repo: path, branch: branch, main: p.main, description: description)
             record("Create worktree", "\(p.name) / \(branch)", ok: true, wt)
             await refresh(path)
             selection = .worktree(wt)

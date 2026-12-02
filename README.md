@@ -9,6 +9,7 @@ Fetch, push, clone and pull requests use the login that `git` and `gh` already h
 - macOS 14 or later
 - `git` 2.38 or later (the app uses `git merge-tree --write-tree`)
 - `gh` with `gh auth login` done, for clone and pull requests
+- The `claude` CLI, logged in, for **Suggest Message**
 - Visual Studio Code, for "Open in VS Code"
 
 ## Build and run
@@ -47,6 +48,7 @@ Run the tests and see the coverage of each core file:
 - An added repo keeps its folder. Its worktrees go next to it in `<repo>.worktrees`.
 - One worktree always has the main branch. If no worktree has it, the app creates it: `main` in the project folder of a clone, or `<repo>.worktrees/main` for an added repo.
 - **New Worktree** creates a feature branch from `origin/main` in the worktrees folder.
+  Type a short description, for example `Fix the login timeout`. The app makes the branch name `feature/fix-the-login-timeout` from it. You can change the name.
 
 ### Sync
 
@@ -72,6 +74,7 @@ The app checks for conflicts with `git merge-tree`, in memory. It does not chang
 - Clear the checkbox of a file to leave it out of the commit.
 - The reset button of a file removes its changes.
 - To ignore an untracked file, right-click it and select **Add to .gitignore**. The app adds the exact path to the `.gitignore` at the worktree root.
+- **Suggest Message** sends the diff of the files in the commit to `claude -p`. The answer goes into the commit message box. Change it if you want, then commit.
 - **Undo All** removes all changes of the worktree. **Redo** brings back the last removed changes.
   Undo and reset save the changes with `git stash`, so Redo can always restore them.
 - **Push** runs `git push -u origin HEAD`.
@@ -80,10 +83,17 @@ The app checks for conflicts with `git merge-tree`, in memory. It does not chang
 
 - The pull request pane is on the right of a feature worktree. **Pull Request** in the toolbar shows or hides it.
 - If the branch has no pull request, **Create Pull Request** pushes and runs `gh pr create --fill`.
+  If the branch has a description, the description is the title of the pull request.
+- Under the title, the pane shows the state of the pull request: draft, review, conflicts with main, and the checks.
+  Open the check summary to see each check, for example a build. Select a check to open its page in your browser.
 - The pane shows the pull request page from GitHub. Log in to GitHub in the pane one time. The login stays.
 - The safari button opens the page in your browser.
 - Type in the comment box and select **Comment** to add a comment with `gh pr comment`.
-- **Merge** merges with a merge commit, a squash or a rebase, with `gh pr merge`. The worktree and the branch stay.
+- To see the files of the pull request, select **Pull Request** above the file list. The app loads the diff with `gh pr diff`.
+  To comment on a line, select the comment button next to it. The app adds the comment to the pull request with `gh api`.
+- **Merge** merges with a merge commit, a squash or a rebase, with `gh pr merge`. Then the app removes the worktree and its local branch.
+- If you merge on GitHub, select **Remove Worktree** in the pane to remove them.
+- The app keeps the worktree and the branch if the worktree has changes, or if the branch has commits that are not in the pull request.
 
 ### Action log
 
