@@ -27,22 +27,54 @@ public enum Git {
         return URL(fileURLWithPath: common.trimmingCharacters(in: .whitespacesAndNewlines)).deletingLastPathComponent().path
     }
 
+    /// The worktrees of the repo. The hub has no files, so it is not in the list.
     public static func worktrees(repo: String) async throws -> [Worktree] {
-        Parse.worktrees(try await git(["worktree", "list", "--porcelain"], repo))
+        Parse.worktrees(try await git(["worktree", "list", "--porcelain"], repo)).filter { !isHub($0.path) }
     }
 
-    /// The folder next to the repo that holds the app's worktrees: `<parent>/<repo>.worktrees`.
+    // MARK: Layout
+
+    /// The repo folder of a clone. A clone uses this layout:
+    /// `<project>/sparse-checkout` holds the repo with no files, `<project>/main` is the main worktree,
+    /// and `<project>/worktrees/<branch>` are the feature worktrees.
+    static let hub = "sparse-checkout"
+
+    /// True when `repo` is the hub of a clone. An added repo keeps the old layout with `<repo>.worktrees` next to it.
+    static func isHub(_ repo: String) -> Bool { URL(fileURLWithPath: repo).lastPathComponent == hub }
+
+    /// The name of a project: the project folder for a clone, else the repo folder.
+    public static func projectName(repo: String) -> String {
+        let url = URL(fileURLWithPath: repo)
+        return (isHub(repo) ? url.deletingLastPathComponent() : url).lastPathComponent
+    }
+
+    /// The folder that holds the feature worktrees.
     public static func worktreeFolder(repo: String) -> String {
         let url = URL(fileURLWithPath: repo)
-        return url.deletingLastPathComponent().appendingPathComponent(url.lastPathComponent + ".worktrees").path
+        let name = isHub(repo) ? "worktrees" : url.lastPathComponent + ".worktrees"
+        return url.deletingLastPathComponent().appendingPathComponent(name).path
     }
 
-    /// Makes sure one worktree has the main branch. Creates it in the worktree folder if not.
+    /// Removes all files from the working tree of a clone made with `--no-checkout`, so it can be the hub.
+    /// HEAD becomes detached, so the main branch is free for the main worktree.
+    public static func makeHub(_ repo: String) async throws {
+        try await git(["sparse-checkout", "set", "--no-cone", "!/*"], repo)
+        try await git(["checkout", "-q", "--detach"], repo)
+    }
+
+    /// Runs `git worktree add`. A new worktree copies the sparse checkout of the hub, so it must turn it off.
+    static func worktreeAdd(_ args: [String], path: String, repo: String) async throws {
+        try await git(["worktree", "add"] + args, repo)
+        if isHub(repo) { try await git(["sparse-checkout", "disable"], path) }
+    }
+
+    /// Makes sure one worktree has the main branch. Creates it if not.
     @discardableResult
     public static func ensureMainWorktree(repo: String, main: String) async throws -> Worktree {
         if let wt = try await worktrees(repo: repo).first(where: { $0.branch == main }) { return wt }
-        let path = worktreeFolder(repo: repo) + "/" + main
-        try await git(["worktree", "add", path, main], repo)
+        let path = isHub(repo) ? URL(fileURLWithPath: repo).deletingLastPathComponent().appendingPathComponent("main").path
+                               : worktreeFolder(repo: repo) + "/" + main
+        try await worktreeAdd([path, main], path: path, repo: repo)
         return try await worktrees(repo: repo).first { $0.branch == main }!
     }
 
@@ -51,7 +83,7 @@ public enum Git {
         let path = worktreeFolder(repo: repo) + "/" + branch.replacingOccurrences(of: "/", with: "-")
         let exists = (try? await git(["rev-parse", "--verify", "-q", "refs/heads/\(branch)"], repo)) != nil
         let args = exists ? [path, branch] : ["--no-track", "-b", branch, path, "origin/\(main)"]
-        try await git(["worktree", "add"] + args, repo)
+        try await worktreeAdd(args, path: path, repo: repo)
         return path
     }
 
@@ -64,11 +96,12 @@ public enum Git {
         try await git(["fetch", "--prune", "origin"], repo)
     }
 
-    /// Clones `owner/name` from the GitHub server `host` with gh into `parent` and returns the new repo path.
+    /// Clones `owner/name` from the GitHub server `host` with gh into `<parent>/<name>` and returns the hub path.
     public static func clone(_ nameWithOwner: String, host: String = "github.com", into parent: String) async throws -> String {
         let name = nameWithOwner.split(separator: "/").last.map(String.init) ?? nameWithOwner
-        let path = parent + "/" + name
-        try await Shell.run("gh", ["repo", "clone", host + "/" + nameWithOwner, path], in: parent)
+        let path = [parent, name, hub].joined(separator: "/")
+        try await Shell.run("gh", ["repo", "clone", host + "/" + nameWithOwner, path, "--", "--no-checkout"], in: parent)
+        try await makeHub(path)
         return path
     }
 

@@ -102,7 +102,7 @@ struct CloneSheet: View {
                     if panel.runModal() == .OK, let url = panel.url { parent = url.path }
                 }
             }
-            Text("gh uses its own login. To use another server, log in with `gh auth login --hostname <server>`. Feature worktrees go next to the clone in <name>.worktrees.")
+            Text("gh uses its own login. To use another server, log in with `gh auth login --hostname <server>`. The clone goes to <folder>/<name>. It has the folders sparse-checkout for the repo, main and worktrees.")
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding()

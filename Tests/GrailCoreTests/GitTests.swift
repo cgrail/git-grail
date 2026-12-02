@@ -84,6 +84,22 @@ struct Fixture {
     #expect(try await Git.worktrees(repo: f.repo).count == 2)
 }
 
+@Test func cloneLayoutKeepsRepoInEmptyHub() async throws {
+    let f = try await Fixture()
+    let hub = f.root + "/proj/sparse-checkout"
+    try await f.sh(["clone", "-q", "--no-checkout", "origin.git", hub], f.root)
+    try await Git.makeHub(hub)
+    let main = try await Git.ensureMainWorktree(repo: hub, main: "main")
+    let feature = try await Git.addWorktree(repo: hub, branch: "feat/x", main: "main")
+    #expect(main.path == f.root + "/proj/main")
+    #expect(feature == f.root + "/proj/worktrees/feat-x")
+    #expect(f.read(hub, "a.txt") == nil)
+    #expect(f.read(main.path, "a.txt") == "one\n" && f.read(feature, "a.txt") == "one\n")
+    #expect(try await Git.worktrees(repo: hub).map(\.path) == [main.path, feature])
+    #expect(try await Git.changes(hub).isEmpty)
+    #expect(Git.projectName(repo: hub) == "proj" && Git.projectName(repo: f.repo) == "repo")
+}
+
 @Test func statusShowsAheadAndBehind() async throws {
     let f = try await Fixture()
     let wt = try await f.feature()

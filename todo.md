@@ -1,7 +1,7 @@
 Todo
 
 - [x] allow creation of pr, commenting, opening the pr inline in browser, merging pr in the right panel
-- [ ] do a sparse checkout. folder structure of a repo should be for example /git-grail, /git-grail/worktrees, /git-grail/main, /git-grail/sparse-checkout
+- [x] do a sparse checkout. folder structure of a repo should be for example /git-grail, /git-grail/worktrees, /git-grail/main, /git-grail/sparse-checkout
 - [ ] delete worktrees and branch when pr is merged
 - [ ] allow commenting in file preview on pr
 - [ ] add creation of new feature branch with short description, fb creation and then also allow creating a pr of fb

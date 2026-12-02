@@ -36,8 +36,17 @@ Run the tests and see the coverage of each core file:
 - Add an existing repo with **+ → Add Existing Repo…**.
 - To clone, select **+ → Clone from GitHub…**. The sheet lists your repos with `gh repo list`. Search the list, or type any `owner/name`. To use another GitHub server, type its host in **Server**, for example `github.example.com`. First log in with `gh auth login --hostname <server>`.
 - The sidebar shows a tree: project → worktrees. Each row has a status icon, the number of changed files, and ↑ahead ↓behind.
-- One worktree always has the main branch. If no worktree has it, the app creates `<repo>.worktrees/main` next to the repo.
-- **New Worktree** creates a feature branch from `origin/main` in `<repo>.worktrees/<branch>`.
+- A clone gets its own project folder, for example `~/Developer/git-grail`:
+
+  | Folder | Content |
+  |--------|---------|
+  | `git-grail/sparse-checkout` | The repo. Its sparse checkout has no files, so you do not work here. |
+  | `git-grail/main` | The main worktree |
+  | `git-grail/worktrees/<branch>` | The feature worktrees |
+
+- An added repo keeps its folder. Its worktrees go next to it in `<repo>.worktrees`.
+- One worktree always has the main branch. If no worktree has it, the app creates it: `main` in the project folder of a clone, or `<repo>.worktrees/main` for an added repo.
+- **New Worktree** creates a feature branch from `origin/main` in the worktrees folder.
 
 ### Sync
 

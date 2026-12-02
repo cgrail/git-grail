@@ -10,7 +10,7 @@ struct Project: Identifiable {
     var error: String?
     var mainHasChanges = false
     var id: String { path }
-    var name: String { URL(fileURLWithPath: path).lastPathComponent }
+    var name: String { Git.projectName(repo: path) }
     var base: String { "origin/\(main)" }
     var mainWorktree: Worktree? { worktrees.first { $0.branch == main } }
 
