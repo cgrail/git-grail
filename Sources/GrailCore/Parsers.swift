@@ -58,6 +58,11 @@ public enum Parse {
         try JSONDecoder().decode(PullRequest.self, from: Data(text.utf8))
     }
 
+    /// Parses `gh pr list --json headRefName,headRefOid`.
+    public static func mergedHeads(_ text: String) throws -> [PullRequestHead] {
+        try JSONDecoder().decode([PullRequestHead].self, from: Data(text.utf8))
+    }
+
     /// Makes a .gitignore line that matches only this exact path from the worktree root.
     public static func ignoreLine(_ path: String) -> String {
         var line = ""

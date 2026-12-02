@@ -28,8 +28,39 @@ extension Git {
         try await gh(["pr", "comment", "--body", text], wt)
     }
 
-    /// Merges the pull request on GitHub. The local branch and worktree stay.
+    /// Merges the pull request on GitHub. `removeMerged` then removes the worktree and the branch.
     public static func merge(_ wt: String, method: MergeMethod) async throws {
         try await gh(["pr", "merge", "--" + method.rawValue], wt)
+    }
+
+    /// Removes the worktree and the branch, local and on origin, of each merged pull request.
+    /// Skips a worktree with changes or with commits that are not in the pull request, so no work gets lost.
+    /// Returns the removed worktrees.
+    public static func removeMerged(repo: String, main: String) async throws -> [Worktree] {
+        // shortcut: only the last 100 merged pull requests, enough when the app syncs every 90 seconds.
+        let merged = try Parse.mergedHeads(try await gh(["pr", "list", "--state", "merged", "--limit", "100",
+                                                         "--json", "headRefName,headRefOid"], repo))
+        var removed: [Worktree] = []
+        for wt in try await worktrees(repo: repo) {
+            guard let branch = wt.branch, branch != main else { continue }
+            var inPullRequest: String?
+            for pr in merged where pr.headRefName == branch {
+                if await contains(pr.headRefOid, wt.head, repo) { inPullRequest = pr.headRefOid }
+            }
+            guard let oid = inPullRequest, try await changes(wt.path).isEmpty else { continue }
+            try await removeWorktree(repo: repo, path: wt.path)
+            try await git(["branch", "-D", branch], repo)
+            if await contains(oid, "refs/remotes/origin/" + branch, repo) {
+                // GitHub can refuse, for example for a protected branch. The local cleanup is done, so go on.
+                _ = try? await git(["push", "-q", "origin", "--delete", branch], repo)
+            }
+            removed.append(wt)
+        }
+        return removed
+    }
+
+    /// True when `commit` is in the history of `tip`. False when git does not know one of them.
+    static func contains(_ tip: String, _ commit: String, _ repo: String) async -> Bool {
+        (try? await Shell.exec("git", ["merge-base", "--is-ancestor", commit, tip], in: repo).code) == 0
     }
 }

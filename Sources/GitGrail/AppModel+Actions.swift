@@ -42,7 +42,10 @@ extension AppModel {
     }
 
     func merge(_ wt: String, method: MergeMethod) async {
-        await perform("Merge pull request", on: wt) { try await Git.merge(wt, method: method); return method.rawValue }
+        guard let p = project(ofWorktree: wt) else { return }
+        if await perform("Merge pull request", on: wt, { try await Git.merge(wt, method: method); return method.rawValue }) {
+            await sync(p.path)
+        }
     }
 
     func commit(_ wt: String, message: String) async {

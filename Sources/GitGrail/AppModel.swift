@@ -95,14 +95,19 @@ final class AppModel {
         lastSync = .now
     }
 
-    /// Fetches, resets the main worktree to origin, and loads the status of all worktrees.
-    private func sync(_ path: String) async {
+    /// Fetches, resets the main worktree to origin, removes merged worktrees, and loads the status of all worktrees.
+    func sync(_ path: String) async {
         if project(path)?.worktrees.isEmpty ?? false { await refresh(path) }
         guard var p = project(path) else { return }
         do {
             try await Git.fetch(repo: path)
             if let main = p.mainWorktree { p.mainHasChanges = try await !Git.syncMain(main.path, main: p.main) }
             p.error = nil
+            // gh fails for a repo that is not on GitHub. The pull request pane shows that error, so stay quiet here.
+            for wt in (try? await Git.removeMerged(repo: path, main: p.main)) ?? [] {
+                record("Remove merged worktree and branch", "\(p.name) / \(wt.name)", ok: true, wt.path)
+                if selectedWorktree == wt.path { selection = .project(path) }
+            }
         } catch {
             p.error = "\(error)"
         }

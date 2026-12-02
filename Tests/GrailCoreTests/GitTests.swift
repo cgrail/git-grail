@@ -46,6 +46,17 @@ struct Fixture {
         try await Git.fetch(repo: repo)
     }
 
+    /// Writes a fake gh that runs `script` and returns its path. A test runs it with `Git.$ghTool.withValue`.
+    func fakeGh(_ script: String) throws -> String {
+        try write(root, "gh", "#!/bin/sh\n" + script)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: root + "/gh")
+        return root + "/gh"
+    }
+
+    func head(_ dir: String) async throws -> String {
+        try await Shell.run("git", ["rev-parse", "HEAD"], in: dir).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     func feature(_ name: String = "feat/x") async throws -> String {
         try await Git.addWorktree(repo: repo, branch: name, main: "main")
     }
@@ -241,16 +252,13 @@ struct Fixture {
 
 @Test func pullRequestCommandsSendArgumentsToGh() async throws {
     let f = try await Fixture()
-    let gh = f.root + "/gh", log = f.root + "/gh.log"
-    try f.write(f.root, "gh", """
-        #!/bin/sh
-        echo "$@" >> \(log)
+    let gh = try f.fakeGh("""
+        echo "$@" >> \(f.root)/gh.log
         case "$2" in
           view) echo 'no pull requests found for branch "x"' >&2; exit 1 ;;
           create) echo https://github.com/a/b/pull/1 ;;
         esac
         """)
-    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: gh)
     try await Git.$ghTool.withValue(gh) {
         #expect(try await Git.pullRequest(f.repo) == nil)
         #expect(try await Git.createPullRequest(f.repo) == "https://github.com/a/b/pull/1")
@@ -264,4 +272,25 @@ struct Fixture {
         pr merge --squash
 
         """)
+}
+
+@Test func removeMergedKeepsUnfinishedWork() async throws {
+    let f = try await Fixture()
+    var heads: [String] = []
+    for name in ["done", "more", "dirty"] {
+        let wt = try await f.feature(name)
+        try await f.commit(wt, name + ".txt", "x\n")
+        try await Git.push(wt)
+        heads.append(#"{"headRefName":"\#(name)","headRefOid":"\#(try await f.head(wt))"}"#)
+    }
+    try await f.commit(f.root + "/repo.worktrees/more", "late.txt", "not in the pull request\n")
+    try f.write(f.root + "/repo.worktrees/dirty", "new.txt", "not committed\n")
+    try f.write(f.root, "merged.json", "[" + heads.joined(separator: ",") + "]")
+    let gh = try f.fakeGh("cat \(f.root)/merged.json")
+    let removed = try await Git.$ghTool.withValue(gh) { try await Git.removeMerged(repo: f.repo, main: "main") }
+    #expect(removed.map(\.name) == ["done"])
+    #expect(try await Git.worktrees(repo: f.repo).compactMap(\.branch).sorted() == ["dirty", "main", "more"])
+    let branches = try await Shell.run("git", ["branch", "-a", "--format=%(refname:short)"], in: f.repo)
+    #expect(!branches.contains("done") && branches.contains("origin/more"))
+    #expect(try await Shell.run("git", ["ls-remote", "--heads", "origin", "done"], in: f.repo).isEmpty)
 }

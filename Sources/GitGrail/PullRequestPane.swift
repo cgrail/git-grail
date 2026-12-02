@@ -68,7 +68,7 @@ struct PullRequestPane: View {
                             presenting: mergeMethod) { m in
             Button(m.label) { Task { await model.merge(wt, method: m) } }
         } message: { _ in
-            Text("GitHub merges the branch into main. The worktree and the branch stay.")
+            Text("GitHub merges the branch into main. Then the app removes the worktree and the branch, if all your work is in the pull request.")
         }
     }
 }

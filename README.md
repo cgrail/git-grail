@@ -53,6 +53,8 @@ Run the tests and see the coverage of each core file:
 Every 90 seconds the app runs `git fetch --prune origin` for each project.
 Then it runs `git reset --hard origin/main` in the main worktree.
 If the main worktree has changes, the app does not reset it and shows a warning on the project page.
+Then the app removes the worktree and the branch of each merged pull request, local and on origin.
+It keeps a worktree that has changes or commits that are not in the pull request, so no work gets lost.
 **Sync** in the toolbar (⇧⌘R) starts a sync at once. ⌘R refreshes the selected project.
 
 ### Status
@@ -83,7 +85,7 @@ The app checks for conflicts with `git merge-tree`, in memory. It does not chang
 - The pane shows the pull request page from GitHub. Log in to GitHub in the pane one time. The login stays.
 - The safari button opens the page in your browser.
 - Type in the comment box and select **Comment** to add a comment with `gh pr comment`.
-- **Merge** merges with a merge commit, a squash or a rebase, with `gh pr merge`. The worktree and the branch stay.
+- **Merge** merges with a merge commit, a squash or a rebase, with `gh pr merge`. Then the app removes the worktree and the branch, as a sync does.
 
 ### Action log
 

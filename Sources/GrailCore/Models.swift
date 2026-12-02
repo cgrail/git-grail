@@ -44,6 +44,12 @@ public struct PullRequest: Decodable, Hashable, Sendable {
     public var isOpen: Bool { state == "OPEN" }
 }
 
+/// The branch and last commit of a merged pull request, as `gh pr list --json headRefName,headRefOid` gives it.
+public struct PullRequestHead: Decodable, Hashable, Sendable {
+    public let headRefName: String
+    public let headRefOid: String
+}
+
 /// How GitHub merges a pull request. The raw value is the gh flag.
 public enum MergeMethod: String, CaseIterable, Sendable {
     case merge, squash, rebase
