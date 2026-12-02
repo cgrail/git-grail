@@ -78,24 +78,7 @@ public enum Parse {
     }
 
     /// For each line of a file diff, the place of a review comment on it, or nil if the line is not code.
-    public static func anchors(_ diff: String) -> [DiffAnchor?] {
-        var old = 0, new = 0, inHunk = false  // the next line number in the old and the new file
-        return diff.split(separator: "\n", omittingEmptySubsequences: false).map { line -> DiffAnchor? in
-            if line.hasPrefix("@@") {
-                // "@@ -12,3 +14,5 @@" starts at line 12 of the old file and line 14 of the new file.
-                let start = line.split(separator: " ").dropFirst().prefix(2).map { Int($0.dropFirst().prefix { $0 != "," }) ?? 0 }
-                (old, new, inHunk) = (start.first ?? 0, start.last ?? 0, true)
-                return nil
-            }
-            guard inHunk else { return nil }
-            switch line.first {
-            case "+": new += 1; return DiffAnchor(line: new - 1, side: "RIGHT")
-            case "-": old += 1; return DiffAnchor(line: old - 1, side: "LEFT")
-            case " ": old += 1; new += 1; return DiffAnchor(line: new - 1, side: "RIGHT")
-            default: return nil  // "\ No newline at end of file"
-            }
-        }
-    }
+    public static func anchors(_ diff: String) -> [DiffAnchor?] { diffLines(diff).map(\.anchor) }
 
     /// Parses the review comments of a pull request from the GitHub API.
     public static func reviewComments(_ text: String) throws -> [ReviewComment] {

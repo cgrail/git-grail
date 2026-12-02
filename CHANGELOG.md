@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The diff has three styles: Classic, Integrated with line numbers, and Dual Pane with the old and the new file side by side.
 - Push can send a feature branch to another branch of origin, for example main. Git refuses if that would remove commits.
 - A new worktree folder starts with the repo name, for example `git-grail-main`. The sidebar still shows only the branch.
 - The About panel shows the version, the build number and the commit of the app.

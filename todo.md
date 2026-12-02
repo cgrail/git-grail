@@ -6,4 +6,5 @@ Todo
 - [x] show version in about dialog
 - [x] the folder name for a workspace should have the repo name it. not in the tree, but only in the folder name. so for example `main` from the repo `git-grail` becomes `git-grail-main`
 - [x] allow to push from feature branch to other existing branch like main
-- [ ] implement nicer diff view with dual pane view (old/new) and make it switchable (classic, dual pane, integrated). is there a library which even supports syntax highlighting for languages like json, js, ts, java, swift etc.
+- [x] implement nicer diff view with dual pane view (old/new) and make it switchable (classic, dual pane, integrated). is there a library which even supports syntax highlighting for languages like json, js, ts, java, swift etc.
+- [ ] syntax highlighting in the diff: add a library to the app target? Proposal: HighlightSwift (highlight.js through JavaScriptCore, MIT, has json, js, ts, java, swift). Other choice: tree-sitter with Neon, more exact, but one grammar package per language.
