@@ -6,6 +6,7 @@ struct Project: Identifiable {
     let path: String
     var main = "main"
     var worktrees: [Worktree] = []
+    var branches: [String] = []  // the branches of origin
     var status: [String: WorktreeStatus] = [:]
     var error: String?
     var mainHasChanges = false
@@ -47,6 +48,7 @@ final class AppModel {
     var excluded: [String: Set<String>] = [:]  // worktree path -> files to leave out of the commit
     var pullRequests: [String: PullRequestInfo] = [:]  // worktree path -> its pull request
     var pullRequestFiles: [String: [FileDiff]] = [:]  // worktree path -> the files of its pull request
+    var reviewComments: [String: [ReviewComment]] = [:]  // worktree path -> the review comments of its pull request
     var selectedPullRequestFile: String?
     var busy = false
     var syncing = false
@@ -121,6 +123,7 @@ final class AppModel {
                 record("Create main worktree", p.name, ok: true, wt.path)
             }
             p.worktrees = try await Git.worktrees(repo: path)
+            p.branches = try await Git.remoteBranches(repo: path)
             let (wts, base) = (p.worktrees, p.base)
             p.status = await withTaskGroup(of: (String, WorktreeStatus).self) { g in
                 for wt in wts { g.addTask { (wt.path, await Git.status(wt.path, base: base)) } }
@@ -184,6 +187,16 @@ final class AppModel {
             if !files.contains(where: { $0.path == selectedPullRequestFile }) { selectedPullRequestFile = files.first?.path }
         } catch {
             fail("Load pull request diff", worktree(wt).map { "\($0.0.name) / \($0.1.name)" } ?? wt, error)
+        }
+    }
+
+    /// Loads the review comments of the pull request from GitHub.
+    func loadReviewComments(_ wt: String) async {
+        guard let pr = pullRequests[wt]?.pr else { return }
+        do {
+            reviewComments[wt] = try await Git.reviewComments(wt, pr: pr)
+        } catch {
+            fail("Load review comments", worktree(wt).map { "\($0.0.name) / \($0.1.name)" } ?? wt, error)
         }
     }
 

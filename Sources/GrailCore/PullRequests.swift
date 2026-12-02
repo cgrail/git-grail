@@ -40,6 +40,12 @@ extension Git {
         Parse.fileDiffs(try await gh(["pr", "diff", "--color", "never"], wt))
     }
 
+    /// The review comments on the lines of the pull request.
+    public static func reviewComments(_ wt: String, pr: PullRequest) async throws -> [ReviewComment] {
+        // shortcut: only the first 100 comments. With gh 2.48 or later, --paginate --slurp gets them all.
+        try Parse.reviewComments(try await gh(["api", "repos/{owner}/{repo}/pulls/\(pr.number)/comments?per_page=100"], wt))
+    }
+
     /// Adds a review comment on one line of a file of the pull request.
     /// gh fills in `{owner}` and `{repo}` from the remote of the worktree.
     public static func commentLine(_ wt: String, pr: PullRequest, path: String, at anchor: DiffAnchor, _ text: String) async throws {

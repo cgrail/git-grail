@@ -30,6 +30,11 @@ extension AppModel {
         await perform("Push", on: wt) { try await Git.push(wt); return nil }
     }
 
+    /// Pushes the commits of the worktree to another existing branch of origin, for example main.
+    func push(_ wt: String, to target: String) async {
+        await perform("Push to \(target)", on: wt) { try await Git.push(wt, to: target); return nil }
+    }
+
     func createPullRequest(_ wt: String) async {
         await perform("Create pull request", on: wt) {
             try await Git.push(wt)
@@ -44,10 +49,12 @@ extension AppModel {
     /// Adds a review comment on one line of a file of the pull request.
     func commentLine(_ wt: String, path: String, _ anchor: DiffAnchor, _ text: String) async -> Bool {
         guard let pr = pullRequests[wt]?.pr else { return false }
-        return await perform("Comment on line", on: wt) {
+        let ok = await perform("Comment on line", on: wt) {
             try await Git.commentLine(wt, pr: pr, path: path, at: anchor, text)
             return "\(path):\(anchor.line) \(text)"
         }
+        if ok { await loadReviewComments(wt) }
+        return ok
     }
 
     /// Merges the pull request, then removes the worktree and its branch.

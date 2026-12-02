@@ -48,9 +48,11 @@ public enum Parse {
         }
     }
 
-    /// Parses `gh repo list --json nameWithOwner,description,isPrivate`.
-    public static func repos(_ text: String) throws -> [RemoteRepo] {
-        try JSONDecoder().decode([RemoteRepo].self, from: Data(text.utf8))
+    /// Parses `gh auth status --json hosts` into the GitHub servers that gh has a login for, sorted by name.
+    public static func servers(_ text: String) throws -> [String] {
+        struct Login: Decodable {}
+        struct Status: Decodable { let hosts: [String: [Login]] }
+        return try JSONDecoder().decode(Status.self, from: Data(text.utf8)).hosts.keys.sorted()
     }
 
     /// Parses `gh pr view --json` with the fields of `PullRequest`.
@@ -76,23 +78,30 @@ public enum Parse {
     }
 
     /// For each line of a file diff, the place of a review comment on it, or nil if the line is not code.
-    public static func anchors(_ diff: String) -> [DiffAnchor?] {
-        var old = 0, new = 0, inHunk = false  // the next line number in the old and the new file
-        return diff.split(separator: "\n", omittingEmptySubsequences: false).map { line -> DiffAnchor? in
-            if line.hasPrefix("@@") {
-                // "@@ -12,3 +14,5 @@" starts at line 12 of the old file and line 14 of the new file.
-                let start = line.split(separator: " ").dropFirst().prefix(2).map { Int($0.dropFirst().prefix { $0 != "," }) ?? 0 }
-                (old, new, inHunk) = (start.first ?? 0, start.last ?? 0, true)
-                return nil
-            }
-            guard inHunk else { return nil }
-            switch line.first {
-            case "+": new += 1; return DiffAnchor(line: new - 1, side: "RIGHT")
-            case "-": old += 1; return DiffAnchor(line: old - 1, side: "LEFT")
-            case " ": old += 1; new += 1; return DiffAnchor(line: new - 1, side: "RIGHT")
-            default: return nil  // "\ No newline at end of file"
-            }
+    public static func anchors(_ diff: String) -> [DiffAnchor?] { diffLines(diff).map(\.anchor) }
+
+    /// Parses the review comments of a pull request from the GitHub API.
+    public static func reviewComments(_ text: String) throws -> [ReviewComment] {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        decoder.dateDecodingStrategy = .iso8601
+        return try decoder.decode([ReviewComment].self, from: Data(text.utf8))
+    }
+
+    /// Places the review comments of one file on the lines of its diff, oldest first.
+    /// `lines` maps the index of a diff line to its comments. A reply goes with the comment it replies to.
+    /// `other` has the comments with no line in the diff: outdated comments and comments on the whole file.
+    public static func place(_ comments: [ReviewComment], in diff: String) -> (lines: [Int: [ReviewComment]], other: [ReviewComment]) {
+        guard !comments.isEmpty else { return ([:], []) }  // the diff of a worktree has no comments, so skip the work
+        var index: [DiffAnchor: Int] = [:]
+        for (i, anchor) in anchors(diff).enumerated() { if let anchor, index[anchor] == nil { index[anchor] = i } }
+        var lines: [Int: [ReviewComment]] = [:], other: [ReviewComment] = []
+        var placed: [Int: Int] = [:]  // comment id -> diff line
+        for c in comments.sorted(by: { ($0.createdAt, $0.id) < ($1.createdAt, $1.id) }) {
+            let i = c.inReplyToId.map { placed[$0] } ?? c.anchor.flatMap { index[$0] }
+            if let i { lines[i, default: []].append(c); placed[c.id] = i } else { other.append(c) }
         }
+        return (lines, other)
     }
 
     /// Makes a feature branch name from a short description: "Fix the login!" becomes "feature/fix-the-login".

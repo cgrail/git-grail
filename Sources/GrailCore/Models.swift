@@ -40,11 +40,28 @@ public struct DiffAnchor: Hashable, Sendable {
     public let side: String
 }
 
-/// A repo on GitHub, as `gh repo list --json` gives it.
-public struct RemoteRepo: Decodable, Hashable, Sendable, Identifiable {
+/// A review comment of a pull request, as the GitHub API gives it.
+public struct ReviewComment: Decodable, Hashable, Sendable, Identifiable {
+    public struct User: Decodable, Hashable, Sendable { public let login: String }
+    public let id: Int
+    public let path: String
+    public let line: Int?  // nil when the comment is outdated or is on the whole file
+    public let side: String?
+    public let body: String
+    public let user: User
+    public let createdAt: Date
+    public let inReplyToId: Int?
+    /// The diff line of the comment, or nil if it has none.
+    public var anchor: DiffAnchor? { line.map { DiffAnchor(line: $0, side: side ?? "RIGHT") } }
+}
+
+/// A repo on GitHub that you can clone.
+public struct RemoteRepo: Hashable, Sendable, Identifiable {
     public let nameWithOwner: String
     public let description: String?
     public let isPrivate: Bool
+    /// The time of your last change: your last push, the creation of the repo, or your last contribution to it.
+    public let changed: Date
     public var id: String { nameWithOwner }
 }
 

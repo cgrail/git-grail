@@ -8,6 +8,7 @@ struct WorktreeView: View {
     @State private var confirmRemove = false
     @AppStorage("showPullRequest") private var showPullRequest = true
     @State private var showPullRequestFiles = false
+    @State private var pushTarget: String?  // another branch of origin to push to, after the user confirms
 
     var body: some View {
         if let (p, w) = model.worktree(wt) {
@@ -16,6 +17,13 @@ struct WorktreeView: View {
             let pr = isMain ? nil : model.pullRequests[wt]?.pr
             VStack(spacing: 0) {
                 header(p, s, isMain: isMain)
+                    .confirmationDialog("Push \(w.name) to \(pushTarget ?? "")?",
+                                        isPresented: Binding { pushTarget != nil } set: { if !$0 { pushTarget = nil } },
+                                        presenting: pushTarget) { target in
+                        Button("Push to \(target)") { Task { await model.push(wt, to: target) } }
+                    } message: { target in
+                        Text("The commits go to origin/\(target) without a pull request. Git refuses if origin/\(target) has commits that \(w.name) does not have.")
+                    }
                 if !s.aheadCommits.isEmpty {
                     DisclosureGroup("\(s.aheadCommits.count) commits ahead of main") {
                         ForEach(s.aheadCommits) { CommitRow(commit: $0) }
@@ -32,12 +40,13 @@ struct WorktreeView: View {
                             }
                             .pickerStyle(.segmented).labelsHidden().padding(6)
                         }
-                        if let pr, showPullRequestFiles { PullRequestFiles(wt: wt, head: pr.headRefOid) } else { FilesPane(wt: wt) }
+                        if let pr, showPullRequestFiles { PullRequestFiles(wt: wt, pr: pr) } else { FilesPane(wt: wt) }
                     }
                     .frame(minWidth: 240, idealWidth: 320, maxWidth: 500)
                     if pr != nil && showPullRequestFiles {
                         let path = model.selectedPullRequestFile ?? ""
-                        DiffView(text: model.pullRequestFiles[wt]?.first(where: { $0.path == path })?.diff ?? "") {
+                        DiffView(text: model.pullRequestFiles[wt]?.first(where: { $0.path == path })?.diff ?? "",
+                                 reviewComments: model.reviewComments[wt]?.filter { $0.path == path } ?? []) {
                             await model.commentLine(wt, path: path, $0, $1)
                         }
                         .frame(minWidth: 300, maxWidth: .infinity)
@@ -51,7 +60,7 @@ struct WorktreeView: View {
             }
             .navigationTitle(w.name)
             .navigationSubtitle(wt)
-            .toolbar { actions(p, s, isMain: isMain) }
+            .toolbar { actions(p, w, s, isMain: isMain) }
             .task { await model.loadFiles(wt) }
             .confirmationDialog("Remove the worktree \(w.name)?", isPresented: $confirmRemove) {
                 Button("Remove Worktree", role: .destructive) { Task { await model.removeWorktree(wt) } }
@@ -98,7 +107,7 @@ struct WorktreeView: View {
     }
 
     @ToolbarContentBuilder
-    private func actions(_ p: Project, _ s: WorktreeStatus, isMain: Bool) -> some ToolbarContent {
+    private func actions(_ p: Project, _ w: Worktree, _ s: WorktreeStatus, isMain: Bool) -> some ToolbarContent {
         ToolbarItemGroup {
             Button { Task { await model.undoAll(wt) } } label: { Label("Undo All", systemImage: "arrow.uturn.backward") }
                 .help("Remove all changes. Redo brings them back.")
@@ -108,8 +117,17 @@ struct WorktreeView: View {
                 .disabled(s.redoCount == 0 || model.busy)
             Button { model.openInEditor(wt) } label: { Label("Open in VS Code", systemImage: "chevron.left.forwardslash.chevron.right") }
             if !isMain {
-                Button { Task { await model.push(wt) } } label: { Label("Push", systemImage: "arrow.up.circle") }
-                    .disabled(model.busy)
+                Menu {
+                    ForEach(p.branches.filter { $0 != w.branch }, id: \.self) { b in
+                        Button("Push to \(b)…") { pushTarget = b }
+                    }
+                } label: {
+                    Label("Push", systemImage: "arrow.up.circle")
+                } primaryAction: {
+                    Task { await model.push(wt) }
+                }
+                .help("Push this branch. Open the menu to push it to another branch of origin.")
+                .disabled(model.busy)
                 Toggle(isOn: $showPullRequest) { Label("Pull Request", systemImage: "arrow.triangle.merge") }
                     .help("Show or hide the pull request")
                 Button(role: .destructive) { confirmRemove = true } label: { Label("Remove Worktree", systemImage: "trash") }
