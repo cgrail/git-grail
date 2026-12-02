@@ -13,7 +13,7 @@ extension Git {
     /// The pull request of the worktree's branch, or nil if the branch has none.
     public static func pullRequest(_ wt: String) async throws -> PullRequest? {
         do {
-            return try Parse.pullRequest(try await gh(["pr", "view", "--json", "number,title,state,url,updatedAt"], wt))
+            return try Parse.pullRequest(try await gh(["pr", "view", "--json", "number,title,state,url,updatedAt,headRefOid"], wt))
         } catch let e as ShellError where e.output.contains("no pull requests found") {
             return nil
         }
@@ -28,8 +28,24 @@ extension Git {
         try await gh(["pr", "comment", "--body", text], wt)
     }
 
-    /// Merges the pull request on GitHub. The local branch and worktree stay.
+    /// Merges the pull request on GitHub. `removeMerged` then removes the local branch and worktree.
     public static func merge(_ wt: String, method: MergeMethod) async throws {
         try await gh(["pr", "merge", "--" + method.rawValue], wt)
+    }
+
+    /// Removes the worktree and its local branch when the pull request is merged.
+    /// Refuses when the branch has commits that are not in the pull request, or the worktree has changes,
+    /// so no work gets lost.
+    public static func removeMerged(repo: String, wt: String) async throws {
+        guard let pr = try await pullRequest(wt), pr.isMerged else {
+            throw ShellError(command: "remove merged", code: 1, output: "The pull request is not merged.")
+        }
+        let branch = try await git(["branch", "--show-current"], wt).trimmingCharacters(in: .whitespacesAndNewlines)
+        // A squash merge leaves the commits out of main, so compare with the pull request, not with main.
+        guard try await Shell.exec("git", ["merge-base", "--is-ancestor", "HEAD", pr.headRefOid], in: wt).code == 0 else {
+            throw ShellError(command: "remove merged", code: 1, output: "The branch \(branch) has commits that are not in the pull request.")
+        }
+        try await removeWorktree(repo: repo, path: wt)
+        try await git(["branch", "-D", branch], repo)
     }
 }

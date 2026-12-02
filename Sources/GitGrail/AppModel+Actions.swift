@@ -41,8 +41,18 @@ extension AppModel {
         await perform("Comment on pull request", on: wt) { try await Git.comment(wt, text); return text }
     }
 
+    /// Merges the pull request, then removes the worktree and its branch.
     func merge(_ wt: String, method: MergeMethod) async {
-        await perform("Merge pull request", on: wt) { try await Git.merge(wt, method: method); return method.rawValue }
+        guard await perform("Merge pull request", on: wt, { try await Git.merge(wt, method: method); return method.rawValue }) else { return }
+        await removeMerged(wt)
+    }
+
+    /// Removes the worktree and its local branch after the pull request is merged.
+    func removeMerged(_ wt: String) async {
+        guard let (p, _) = worktree(wt) else { return }
+        if await perform("Remove merged worktree", on: wt, { try await Git.removeMerged(repo: p.path, wt: wt); return wt }) {
+            selection = .project(p.path)
+        }
     }
 
     func commit(_ wt: String, message: String) async {

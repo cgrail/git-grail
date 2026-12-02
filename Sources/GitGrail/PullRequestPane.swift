@@ -50,6 +50,10 @@ struct PullRequestPane: View {
                     }
                     .fixedSize()
                     .disabled(model.busy)
+                } else if pr.isMerged {
+                    Button("Remove Worktree") { Task { await model.removeMerged(wt) } }
+                        .help("Remove the worktree and its local branch")
+                        .disabled(model.busy)
                 }
             }
             .padding(8)
@@ -68,7 +72,7 @@ struct PullRequestPane: View {
                             presenting: mergeMethod) { m in
             Button(m.label) { Task { await model.merge(wt, method: m) } }
         } message: { _ in
-            Text("GitHub merges the branch into main. The worktree and the branch stay.")
+            Text("GitHub merges the branch into main. Then the app removes the worktree and its local branch.")
         }
     }
 }

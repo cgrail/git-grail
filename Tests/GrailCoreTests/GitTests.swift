@@ -258,10 +258,41 @@ struct Fixture {
         try await Git.merge(f.repo, method: .squash)
     }
     #expect(f.read(f.root, "gh.log") == """
-        pr view --json number,title,state,url,updatedAt
+        pr view --json number,title,state,url,updatedAt,headRefOid
         pr create --fill
         pr comment --body looks good
         pr merge --squash
 
         """)
+}
+
+@Test func removeMergedDeletesWorktreeAndBranchOnlyWhenNoWorkGetsLost() async throws {
+    let f = try await Fixture()
+    let wt = try await f.feature()
+    let gh = f.root + "/gh"
+    try f.write(f.root, "gh", "#!/bin/sh\ncat \(f.root)/pr.json\n")
+    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: gh)
+    func pr(_ state: String) async throws {  // the pull request has the commits up to the current HEAD
+        let head = try await Shell.run("git", ["rev-parse", "HEAD"], in: wt).trimmingCharacters(in: .whitespacesAndNewlines)
+        try f.write(f.root, "pr.json", #"{"number":1,"title":"t","url":"https://x/1","updatedAt":"u","state":"\#(state)","headRefOid":"\#(head)"}"#)
+    }
+    func refuses() async throws {
+        await #expect(throws: ShellError.self) { try await Git.removeMerged(repo: f.repo, wt: wt) }
+        #expect(try await Git.worktrees(repo: f.repo).compactMap(\.branch) == ["main", "feat/x"])
+    }
+    try await Git.$ghTool.withValue(gh) {
+        try await f.commit(wt, "b.txt", "mine\n")
+        try await pr("OPEN")
+        try await refuses()
+        try await pr("MERGED")
+        try await f.commit(wt, "b.txt", "after the merge\n")
+        try await refuses()
+        try await pr("MERGED")
+        try f.write(wt, "c.txt", "not committed\n")
+        try await refuses()
+        try FileManager.default.removeItem(atPath: wt + "/c.txt")
+        try await Git.removeMerged(repo: f.repo, wt: wt)
+    }
+    #expect(try await Git.worktrees(repo: f.repo).compactMap(\.branch) == ["main"])
+    #expect(try await Shell.exec("git", ["rev-parse", "--verify", "-q", "refs/heads/feat/x"], in: f.repo).code != 0)
 }
