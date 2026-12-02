@@ -56,7 +56,7 @@ struct NewWorktreeSheet: View {
     }
 }
 
-/// Lists your repos on a GitHub server with gh. You can also type any `owner/name`.
+/// Lists your repos and the repos you contributed to on a GitHub server, newest change first. You can also type any `owner/name`.
 struct CloneSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -86,6 +86,9 @@ struct CloneSheet: View {
                     HStack {
                         Text(r.nameWithOwner)
                         if r.isPrivate { Image(systemName: "lock").foregroundStyle(.secondary).help("Private") }
+                        Spacer()
+                        Text(r.changed, format: .relative(presentation: .named)).font(.caption).foregroundStyle(.secondary)
+                            .help("Your last change")
                     }
                     if let d = r.description, !d.isEmpty {
                         Text(d).font(.caption).foregroundStyle(.secondary).lineLimit(1)

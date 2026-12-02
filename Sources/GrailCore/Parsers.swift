@@ -48,11 +48,6 @@ public enum Parse {
         }
     }
 
-    /// Parses `gh repo list --json nameWithOwner,description,isPrivate`.
-    public static func repos(_ text: String) throws -> [RemoteRepo] {
-        try JSONDecoder().decode([RemoteRepo].self, from: Data(text.utf8))
-    }
-
     /// Parses `gh auth status --json hosts` into the GitHub servers that gh has a login for, sorted by name.
     public static func servers(_ text: String) throws -> [String] {
         struct Login: Decodable {}

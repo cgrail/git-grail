@@ -40,11 +40,13 @@ public struct DiffAnchor: Hashable, Sendable {
     public let side: String
 }
 
-/// A repo on GitHub, as `gh repo list --json` gives it.
-public struct RemoteRepo: Decodable, Hashable, Sendable, Identifiable {
+/// A repo on GitHub that you can clone.
+public struct RemoteRepo: Hashable, Sendable, Identifiable {
     public let nameWithOwner: String
     public let description: String?
     public let isPrivate: Bool
+    /// The time of your last change: your last push, the creation of the repo, or your last contribution to it.
+    public let changed: Date
     public var id: String { nameWithOwner }
 }
 

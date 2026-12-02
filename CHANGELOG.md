@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Clone from GitHub also lists the repos you contributed to. The repo with your newest change is at the top.
 - Clone from GitHub lists the servers that gh has a login for. You can select one or type another server.
 - The conflict check works with git 2.38 and later. Before, it needed git 2.44.
 - The worktree page can show the files of the pull request. You can comment on a line of a file, and the comment goes to GitHub.

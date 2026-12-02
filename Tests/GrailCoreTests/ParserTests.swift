@@ -71,9 +71,9 @@ import Testing
     #expect(ActionLog.standard.file.path.hasSuffix("Application Support/GitGrail/actions.jsonl"))
 }
 
-@Test func parsesRepoList() throws {
-    let repos = try Parse.repos(#"[{"nameWithOwner":"a/b","description":null,"isPrivate":true}]"#)
-    #expect(repos == [RemoteRepo(nameWithOwner: "a/b", description: nil, isPrivate: true)])
+@Test func parsesRepoListWithoutPush() throws {
+    let repos = try Parse.repos(#"[{"nameWithOwner":"a/b","description":null,"isPrivate":true,"pushedAt":null,"createdAt":"2026-12-02T10:00:00Z"}]"#)
+    #expect(repos == [RemoteRepo(nameWithOwner: "a/b", description: nil, isPrivate: true, changed: Date(timeIntervalSince1970: 1_796_205_600))])
     #expect(repos[0].id == "a/b")
 }
 

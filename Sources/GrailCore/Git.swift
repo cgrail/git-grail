@@ -107,13 +107,6 @@ public enum Git {
         return path
     }
 
-    /// Your own repos on the GitHub server `host`, newest first.
-    public static func listRepos(host: String = "github.com") async throws -> [RemoteRepo] {
-        let fields = "nameWithOwner,description,isPrivate"
-        let out = try await Shell.run("gh", ["repo", "list", "--limit", "1000", "--json", fields], in: "/", env: ["GH_HOST": host])
-        return try Parse.repos(out)
-    }
-
     /// The GitHub servers that gh has a login for, for example "github.com".
     public static func servers() async throws -> [String] {
         try Parse.servers(try await Shell.run(ghTool, ["auth", "status", "--json", "hosts"], in: "/"))

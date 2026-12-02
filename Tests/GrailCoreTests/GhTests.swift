@@ -31,6 +31,37 @@ import Testing
     #expect(try await Git.$ghTool.withValue(gh) { try await Git.servers() } == ["ghe.example.com", "github.com"])
 }
 
+@Test func listsOwnAndContributedReposNewestFirst() async throws {
+    let f = try await Fixture()
+    let gh = f.root + "/gh"
+    try f.write(f.root, "gh", """
+        #!/bin/sh
+        [ "$GH_HOST" = ghe.example.com ] || exit 1
+        case "$1 $2" in
+          "repo list") cat \(f.root)/own.json ;;
+          "api graphql") cat \(f.root)/contributed.json ;;
+        esac
+        """)
+    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: gh)
+    func repo(_ name: String) -> String { #"{"nameWithOwner":"\#(name)","description":null,"isPrivate":false}"# }
+    func perRepo(_ name: String, _ time: String) -> String {
+        #"[{"repository":\#(repo(name)),"contributions":{"nodes":[{"occurredAt":"\#(time)"}]}}]"#
+    }
+    try f.write(f.root, "own.json", #"""
+        [{"nameWithOwner":"me/old","description":null,"isPrivate":false,"pushedAt":"2025-01-01T00:00:00Z","createdAt":"2024-01-01T00:00:00Z"},
+         {"nameWithOwner":"me/new","description":"d","isPrivate":true,"pushedAt":"2026-01-01T00:00:00Z","createdAt":"2026-11-01T00:00:00Z"}]
+        """#)
+    try f.write(f.root, "contributed.json", #"""
+        {"commitContributionsByRepository":\#(perRepo("org/app", "2026-10-01T00:00:00Z")),
+         "issueContributionsByRepository":\#(perRepo("me/old", "2026-06-01T00:00:00Z")),
+         "pullRequestContributionsByRepository":\#(perRepo("oss/lib", "2026-12-01T00:00:00Z")),
+         "pullRequestReviewContributionsByRepository":\#(perRepo("oss/lib", "2026-02-01T00:00:00Z")),
+         "repositoryContributions":{"nodes":[{"occurredAt":"2026-09-01T00:00:00Z","repository":\#(repo("org/tool"))}]}}
+        """#)
+    let repos = try await Git.$ghTool.withValue(gh) { try await Git.listRepos(host: "ghe.example.com") }
+    #expect(repos.map(\.nameWithOwner) == ["oss/lib", "me/new", "org/app", "org/tool", "me/old"])
+}
+
 @Test func pullRequestCommandsReportGhError() async throws {
     let wt = try await Fixture().feature()  // origin is a local folder, so gh fails at once without the network
     await #expect(throws: ShellError.self) { try await Git.pullRequest(wt) }
