@@ -175,11 +175,11 @@ final class AppModel {
         }
     }
 
-    func clone(_ nameWithOwner: String, into parent: String) async {
+    func clone(_ nameWithOwner: String, host: String, into parent: String) async {
         busy = true
         defer { busy = false }
         do {
-            let path = try await Git.clone(nameWithOwner, into: parent)
+            let path = try await Git.clone(nameWithOwner, host: host, into: parent)
             record("Clone", nameWithOwner, ok: true, path)
             await addProject(at: path)
         } catch {

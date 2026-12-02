@@ -208,3 +208,12 @@ struct Fixture {
     let error = await #expect(throws: ShellError.self) { try await Git.clone("a/b/c/d", into: f.root) }  // gh rejects it offline
     #expect(error?.output.contains("OWNER/REPO") == true)
 }
+
+@Test func ghUsesTheGivenServer() async throws {
+    let f = try await Fixture()
+    let host = "github.example.invalid"  // .invalid never resolves, so gh fails at once with the host in its error
+    let clone = await #expect(throws: ShellError.self) { try await Git.clone("a/b", host: host, into: f.root) }
+    let list = await #expect(throws: ShellError.self) { try await Git.listRepos(host: host) }
+    #expect(clone?.output.contains(host) == true)
+    #expect(list?.output.contains(host) == true)
+}

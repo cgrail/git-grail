@@ -25,14 +25,14 @@ public enum Shell {
     }()
 
     /// Runs `tool args` in `dir`. Does not throw on a non-zero exit code.
-    public static func exec(_ tool: String, _ args: [String], in dir: String) async throws -> ShellResult {
+    public static func exec(_ tool: String, _ args: [String], in dir: String, env extra: [String: String] = [:]) async throws -> ShellResult {
         try await withCheckedThrowingContinuation { cont in
             DispatchQueue.global(qos: .userInitiated).async {
                 let p = Process()
                 p.executableURL = URL(fileURLWithPath: "/usr/bin/env")
                 p.arguments = [tool] + args
                 p.currentDirectoryURL = URL(fileURLWithPath: dir)
-                p.environment = env
+                p.environment = env.merging(extra) { $1 }
                 let out = Pipe(), err = Pipe()
                 p.standardOutput = out
                 p.standardError = err
@@ -56,8 +56,8 @@ public enum Shell {
 
     /// Runs `tool args` in `dir` and returns stdout. Throws on a non-zero exit code.
     @discardableResult
-    public static func run(_ tool: String, _ args: [String], in dir: String) async throws -> String {
-        let r = try await exec(tool, args, in: dir)
+    public static func run(_ tool: String, _ args: [String], in dir: String, env: [String: String] = [:]) async throws -> String {
+        let r = try await exec(tool, args, in: dir, env: env)
         guard r.code == 0 else {
             throw ShellError(command: ([tool] + args).joined(separator: " "), code: r.code,
                              output: (r.err + r.out).trimmingCharacters(in: .whitespacesAndNewlines))

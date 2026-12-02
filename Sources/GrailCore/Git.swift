@@ -64,18 +64,19 @@ public enum Git {
         try await git(["fetch", "--prune", "origin"], repo)
     }
 
-    /// Clones `owner/name` with gh into `parent` and returns the new repo path.
-    public static func clone(_ nameWithOwner: String, into parent: String) async throws -> String {
+    /// Clones `owner/name` from the GitHub server `host` with gh into `parent` and returns the new repo path.
+    public static func clone(_ nameWithOwner: String, host: String = "github.com", into parent: String) async throws -> String {
         let name = nameWithOwner.split(separator: "/").last.map(String.init) ?? nameWithOwner
         let path = parent + "/" + name
-        try await Shell.run("gh", ["repo", "clone", nameWithOwner, path], in: parent)
+        try await Shell.run("gh", ["repo", "clone", host + "/" + nameWithOwner, path], in: parent)
         return path
     }
 
-    /// Your own GitHub repos, newest first.
-    public static func listRepos() async throws -> [RemoteRepo] {
+    /// Your own repos on the GitHub server `host`, newest first.
+    public static func listRepos(host: String = "github.com") async throws -> [RemoteRepo] {
         let fields = "nameWithOwner,description,isPrivate"
-        return try Parse.repos(try await Shell.run("gh", ["repo", "list", "--limit", "1000", "--json", fields], in: "/"))
+        let out = try await Shell.run("gh", ["repo", "list", "--limit", "1000", "--json", fields], in: "/", env: ["GH_HOST": host])
+        return try Parse.repos(out)
     }
 
     // MARK: Worktree status

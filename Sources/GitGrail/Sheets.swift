@@ -52,10 +52,11 @@ struct NewWorktreeSheet: View {
     }
 }
 
-/// Lists your GitHub repos with gh. You can also type any `owner/name`.
+/// Lists your repos on a GitHub server with gh. You can also type any `owner/name`.
 struct CloneSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("githubHost") private var host = "github.com"
     @State private var repo = ""
     @State private var parent = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Developer").path
     @State private var repos: [RemoteRepo] = []
@@ -72,6 +73,8 @@ struct CloneSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Clone from GitHub").font(.headline)
+            TextField("Server", text: $host, prompt: Text("github.com"))
+                .onSubmit { Task { await loadRepos() } }
             TextField("Search", text: $search, prompt: Text("Search your repos"))
             List(filtered, selection: Binding { repo } set: { repo = $0 ?? "" }) { r in
                 VStack(alignment: .leading, spacing: 2) {
@@ -99,25 +102,30 @@ struct CloneSheet: View {
                     if panel.runModal() == .OK, let url = panel.url { parent = url.path }
                 }
             }
-            Text("gh uses its own login. Feature worktrees go next to the clone in <name>.worktrees.")
+            Text("gh uses its own login. To use another server, log in with `gh auth login --hostname <server>`. Feature worktrees go next to the clone in <name>.worktrees.")
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding()
         .frame(width: 520, height: 540)
-        .task {
-            do { repos = try await Git.listRepos() } catch { loadError = "Cannot list your repos with gh.\n\(error)" }
-            loading = false
-        }
+        .task { await loadRepos() }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Clone") {
-                    let (r, p) = (repo.trimmingCharacters(in: .whitespaces), parent)
+                    let (r, h, p) = (repo.trimmingCharacters(in: .whitespaces), serverHost, parent)
                     dismiss()
-                    Task { await model.clone(r, into: p) }
+                    Task { await model.clone(r, host: h, into: p) }
                 }
-                .disabled(repo.isEmpty || parent.isEmpty)
+                .disabled(repo.isEmpty || parent.isEmpty || serverHost.isEmpty)
             }
         }
+    }
+
+    private var serverHost: String { host.trimmingCharacters(in: .whitespaces) }
+
+    private func loadRepos() async {
+        (loading, loadError, repos) = (true, nil, [])
+        do { repos = try await Git.listRepos(host: serverHost) } catch { loadError = "Cannot list your repos on \(serverHost) with gh.\n\(error)" }
+        loading = false
     }
 }

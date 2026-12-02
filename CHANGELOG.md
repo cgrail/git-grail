@@ -4,6 +4,7 @@
 
 - Git Grail runs on Macs with Apple silicon and on Intel Macs.
 - Clone from GitHub lists your repos from `gh`. You can search the list.
+- Clone from GitHub can use another GitHub server, for example a company server. The app keeps the last server you used.
 - You can add an untracked file to `.gitignore` from its right-click menu.
 - Git Grail is a native macOS git client. It runs the `git` and `gh` tools and uses their login.
 - The sidebar shows projects and their worktrees with a status: up to date, behind main, or conflict with main.
