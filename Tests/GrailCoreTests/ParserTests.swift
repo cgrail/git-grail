@@ -114,3 +114,45 @@ enum PullRequestJSON {
     #expect(c.map(\.url?.absoluteString) == ["https://x/1", "https://x/2", nil, "https://x/3", "https://x/4"])
     #expect(pr.checkResult == .failed && pr.isDraft && pr.reviewDecision == "APPROVED" && pr.mergeable == "CONFLICTING")
 }
+
+@Test func splitsPullRequestDiffIntoFiles() {
+    let files = Parse.fileDiffs("""
+        diff --git a/a.txt b/a.txt
+        index 1..2 100644
+        --- a/a.txt
+        +++ b/a.txt
+        @@ -1 +1 @@
+        -one
+        +++ b/not a header
+        diff --git a/gone.txt b/gone.txt
+        deleted file mode 100644
+        --- a/gone.txt
+        +++ /dev/null
+        @@ -1 +0,0 @@
+        -bye
+        diff --git a/img.png b/img.png
+        Binary files a/img.png and b/img.png differ
+
+        """)
+    #expect(files.map(\.path) == ["a.txt", "gone.txt", "img.png"])
+    #expect(files[0].diff.hasPrefix("diff --git a/a.txt") && files[0].diff.hasSuffix("+++ b/not a header"))
+    #expect(files[2].diff == "diff --git a/img.png b/img.png\nBinary files a/img.png and b/img.png differ")
+}
+
+@Test func findsCommentPlaceOfEachDiffLine() {
+    let anchors = Parse.anchors("""
+        diff --git a/a.txt b/a.txt
+        --- a/a.txt
+        +++ b/a.txt
+        @@ -10,3 +10,3 @@ func x()
+         same
+        -old
+        +new
+        \\ No newline at end of file
+        @@ -20 +20,2 @@
+        +added
+         end
+        """)
+    let r = { DiffAnchor(line: $0, side: "RIGHT") }, l = { DiffAnchor(line: $0, side: "LEFT") }
+    #expect(anchors == [nil, nil, nil, nil, r(10), l(11), r(11), nil, nil, r(20), r(21)])
+}

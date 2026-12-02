@@ -89,6 +89,8 @@ The app checks for conflicts with `git merge-tree`, in memory. It does not chang
 - The pane shows the pull request page from GitHub. Log in to GitHub in the pane one time. The login stays.
 - The safari button opens the page in your browser.
 - Type in the comment box and select **Comment** to add a comment with `gh pr comment`.
+- To see the files of the pull request, select **Pull Request** above the file list. The app loads the diff with `gh pr diff`.
+  To comment on a line, select the comment button next to it. The app adds the comment to the pull request with `gh api`.
 - **Merge** merges with a merge commit, a squash or a rebase, with `gh pr merge`. Then the app removes the worktree and its local branch.
 - If you merge on GitHub, select **Remove Worktree** in the pane to remove them.
 - The app keeps the worktree and the branch if the worktree has changes, or if the branch has commits that are not in the pull request.

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The worktree page can show the files of the pull request. You can comment on a line of a file, and the comment goes to GitHub.
 - The pull request pane shows the checks, for example failed builds, and the review state. It also shows a draft and conflicts with main.
 - Suggest Message asks the claude CLI for a commit message. You can change it before you commit.
 - A new feature branch can have a short description. The app makes the branch name from it, and the description becomes the title of the pull request.

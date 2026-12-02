@@ -41,6 +41,15 @@ extension AppModel {
         await perform("Comment on pull request", on: wt) { try await Git.comment(wt, text); return text }
     }
 
+    /// Adds a review comment on one line of a file of the pull request.
+    func commentLine(_ wt: String, path: String, _ anchor: DiffAnchor, _ text: String) async -> Bool {
+        guard let pr = pullRequests[wt]?.pr else { return false }
+        return await perform("Comment on line", on: wt) {
+            try await Git.commentLine(wt, pr: pr, path: path, at: anchor, text)
+            return "\(path):\(anchor.line) \(text)"
+        }
+    }
+
     /// Merges the pull request, then removes the worktree and its branch.
     func merge(_ wt: String, method: MergeMethod) async {
         guard await perform("Merge pull request", on: wt, { try await Git.merge(wt, method: method); return method.rawValue }) else { return }

@@ -248,6 +248,7 @@ struct Fixture {
         case "$2" in
           view) echo 'no pull requests found for branch "x"' >&2; exit 1 ;;
           create) echo https://github.com/a/b/pull/1 ;;
+          diff) echo "diff --git a/a.txt b/a.txt" ;;
         esac
         """)
     try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: gh)
@@ -256,12 +257,17 @@ struct Fixture {
         #expect(try await Git.createPullRequest(f.repo) == "https://github.com/a/b/pull/1")
         try await Git.comment(f.repo, "looks good")
         try await Git.merge(f.repo, method: .squash)
+        #expect(try await Git.pullRequestDiff(f.repo).map(\.path) == ["a.txt"])
+        let pr = try Parse.pullRequest(#"{"number":1,"title":"t","url":"https://x/1","updatedAt":"u","state":"OPEN","headRefOid":"abc",\#(PullRequestJSON.rest)}"#)
+        try await Git.commentLine(f.repo, pr: pr, path: "a.txt", at: DiffAnchor(line: 3, side: "LEFT"), "why?")
     }
     #expect(f.read(f.root, "gh.log") == """
         pr view --json number,title,state,url,updatedAt,headRefOid,isDraft,reviewDecision,mergeable,statusCheckRollup
         pr create --fill
         pr comment --body looks good
         pr merge --squash
+        pr diff --color never
+        api repos/{owner}/{repo}/pulls/1/comments -f body=why? -f commit_id=abc -f path=a.txt -F line=3 -f side=LEFT
 
         """)
 }

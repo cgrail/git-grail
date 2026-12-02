@@ -35,6 +35,18 @@ extension Git {
         try await gh(["pr", "comment", "--body", text], wt)
     }
 
+    /// The diff of the pull request on GitHub, one entry per file.
+    public static func pullRequestDiff(_ wt: String) async throws -> [FileDiff] {
+        Parse.fileDiffs(try await gh(["pr", "diff", "--color", "never"], wt))
+    }
+
+    /// Adds a review comment on one line of a file of the pull request.
+    /// gh fills in `{owner}` and `{repo}` from the remote of the worktree.
+    public static func commentLine(_ wt: String, pr: PullRequest, path: String, at anchor: DiffAnchor, _ text: String) async throws {
+        try await gh(["api", "repos/{owner}/{repo}/pulls/\(pr.number)/comments", "-f", "body=\(text)", "-f", "commit_id=\(pr.headRefOid)",
+                      "-f", "path=\(path)", "-F", "line=\(anchor.line)", "-f", "side=\(anchor.side)"], wt)
+    }
+
     /// Merges the pull request on GitHub. `removeMerged` then removes the local branch and worktree.
     public static func merge(_ wt: String, method: MergeMethod) async throws {
         try await gh(["pr", "merge", "--" + method.rawValue], wt)

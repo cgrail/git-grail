@@ -7,11 +7,13 @@ struct WorktreeView: View {
     let wt: String
     @State private var confirmRemove = false
     @AppStorage("showPullRequest") private var showPullRequest = true
+    @State private var showPullRequestFiles = false
 
     var body: some View {
         if let (p, w) = model.worktree(wt) {
             let s = p.status[wt] ?? WorktreeStatus()
             let isMain = w.branch == p.main
+            let pr = isMain ? nil : model.pullRequests[wt]?.pr
             VStack(spacing: 0) {
                 header(p, s, isMain: isMain)
                 if !s.aheadCommits.isEmpty {
@@ -22,8 +24,26 @@ struct WorktreeView: View {
                 }
                 Divider()
                 HSplitView {
-                    FilesPane(wt: wt).frame(minWidth: 240, idealWidth: 320, maxWidth: 500)
-                    DiffView(text: model.diff).frame(minWidth: 300, maxWidth: .infinity)
+                    VStack(spacing: 0) {
+                        if pr != nil {
+                            Picker("Files", selection: $showPullRequestFiles) {
+                                Text("Changes").tag(false)
+                                Text("Pull Request").tag(true)
+                            }
+                            .pickerStyle(.segmented).labelsHidden().padding(6)
+                        }
+                        if let pr, showPullRequestFiles { PullRequestFiles(wt: wt, head: pr.headRefOid) } else { FilesPane(wt: wt) }
+                    }
+                    .frame(minWidth: 240, idealWidth: 320, maxWidth: 500)
+                    if pr != nil && showPullRequestFiles {
+                        let path = model.selectedPullRequestFile ?? ""
+                        DiffView(text: model.pullRequestFiles[wt]?.first(where: { $0.path == path })?.diff ?? "") {
+                            await model.commentLine(wt, path: path, $0, $1)
+                        }
+                        .frame(minWidth: 300, maxWidth: .infinity)
+                    } else {
+                        DiffView(text: model.diff).frame(minWidth: 300, maxWidth: .infinity)
+                    }
                     if !isMain && showPullRequest {
                         PullRequestPane(wt: wt, canCreate: s.ahead > 0).frame(minWidth: 320, idealWidth: 480, maxWidth: .infinity)
                     }

@@ -26,6 +26,20 @@ public struct FileChange: Hashable, Sendable, Identifiable {
     public var paths: [String] { [path] + (oldPath.map { [$0] } ?? []) }
 }
 
+/// The diff of one file of a pull request.
+public struct FileDiff: Hashable, Sendable, Identifiable {
+    public let path: String
+    public let diff: String
+    public var id: String { path }
+}
+
+/// The place of a review comment, as the GitHub API wants it: a line number in the new file (RIGHT)
+/// or, for a removed line, in the old file (LEFT).
+public struct DiffAnchor: Hashable, Sendable {
+    public let line: Int
+    public let side: String
+}
+
 /// A repo on GitHub, as `gh repo list --json` gives it.
 public struct RemoteRepo: Decodable, Hashable, Sendable, Identifiable {
     public let nameWithOwner: String
