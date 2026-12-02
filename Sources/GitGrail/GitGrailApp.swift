@@ -3,7 +3,7 @@ import SwiftUI
 
 @main
 struct GitGrailApp: App {
-    @ViewState private var model = AppModel()
+    @State private var model = AppModel()
 
     init() {
         // Needed when the binary runs outside an app bundle, for example from `swift run`.
@@ -37,9 +37,9 @@ struct GitGrailApp: App {
 
 struct ContentView: View {
     @Environment(AppModel.self) private var model
-    @ViewState private var showLog = false
-    @ViewState private var showClone = false
-    @ViewState private var newWorktreeFor: String?
+    @State private var showLog = false
+    @State private var showClone = false
+    @State private var newWorktreeFor: String?
 
     var body: some View {
         @Bindable var model = model
@@ -80,7 +80,3 @@ struct ContentView: View {
 extension String: @retroactive Identifiable {
     public var id: String { self }
 }
-
-// The SDK of the Command Line Tools declares `@State` as a macro without its plugin.
-// This alias picks the property wrapper, so the app builds without Xcode.
-typealias ViewState = SwiftUI.State

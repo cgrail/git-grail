@@ -5,7 +5,7 @@ import SwiftUI
 struct FilesPane: View {
     @Environment(AppModel.self) private var model
     let wt: String
-    @ViewState private var message = ""
+    @State private var message = ""
 
     var body: some View {
         @Bindable var model = model
