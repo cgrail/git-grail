@@ -80,6 +80,8 @@ The app checks for conflicts with `git merge-tree`. It does not change your work
 - **Undo All** removes all changes of the worktree. **Redo** brings back the last removed changes.
   Undo and reset save the changes with `git stash`, so Redo can always restore them.
 - **Push** runs `git push -u origin HEAD`.
+  To push the branch to another branch of origin, for example `main`, select it in the menu of **Push**. The app asks first.
+  Git refuses if the other branch has commits that your branch does not have.
 
 ### Pull requests
 

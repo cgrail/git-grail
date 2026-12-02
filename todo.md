@@ -5,5 +5,5 @@ Todo
 - [x] show the existing review comments in the pull request diff
 - [x] show version in about dialog
 - [x] the folder name for a workspace should have the repo name it. not in the tree, but only in the folder name. so for example `main` from the repo `git-grail` becomes `git-grail-main`
-- [ ] allow to push from feature branch to other existing branch like main
+- [x] allow to push from feature branch to other existing branch like main
 - [ ] implement nicer diff view with dual pane view (old/new) and make it switchable (classic, dual pane, integrated). is there a library which even supports syntax highlighting for languages like json, js, ts, java, swift etc.

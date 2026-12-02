@@ -208,6 +208,21 @@ public enum Git {
         try await git(["push", "-u", "origin", "HEAD"], wt)
     }
 
+    /// The branches of origin from the last fetch, for example "main".
+    public static func remoteBranches(repo: String) async throws -> [String] {
+        try await git(["for-each-ref", "--format=%(refname:strip=3)", "refs/remotes/origin"], repo)
+            .split(separator: "\n").map(String.init).filter { $0 != "HEAD" }
+    }
+
+    /// Pushes the commits of the worktree to the existing branch `target` of origin, for example "main".
+    /// Git refuses when `target` has commits that the worktree does not have, so no work gets lost.
+    public static func push(_ wt: String, to target: String) async throws {
+        guard (try? await git(["rev-parse", "--verify", "-q", "refs/remotes/origin/\(target)"], wt)) != nil else {
+            throw ShellError(command: "push", code: 1, output: "origin has no branch \(target).")
+        }
+        try await git(["push", "origin", "HEAD:refs/heads/\(target)"], wt)
+    }
+
     // MARK: Undo and redo
 
     /// Each worktree has its own redo stack in `git stash`, found by this tag.

@@ -169,6 +169,27 @@ struct Fixture {
     #expect(try await Shell.run("git", ["ls-remote", "--heads", "origin", "feat/x"], in: wt).contains("feat/x"))
 }
 
+@Test func listsBranchesOfOrigin() async throws {
+    let f = try await Fixture()
+    try await Git.push(try await f.feature("feat/x"))
+    #expect(try await Git.remoteBranches(repo: f.repo) == ["feat/x", "main"])
+}
+
+@Test func pushesToOtherBranchOnlyWhenNoWorkGetsLost() async throws {
+    let f = try await Fixture()
+    let wt = try await f.feature()
+    try await f.commit(wt, "b.txt", "mine\n")
+    try await Git.push(wt, to: "main")
+    let head = try await Shell.run("git", ["rev-parse", "HEAD"], in: wt)
+    #expect(try await Shell.run("git", ["ls-remote", "origin", "main"], in: wt).hasPrefix(head.trimmingCharacters(in: .newlines)))
+    try await f.sh(["pull", "-q", "origin", "main"], f.other)
+    try await f.teammatePushes("c.txt", "theirs\n")
+    try await f.commit(wt, "b.txt", "more\n")
+    await #expect(throws: ShellError.self) { try await Git.push(wt, to: "main") }  // main has the commit of the teammate
+    await #expect(throws: ShellError.self) { try await Git.push(wt, to: "nope") }
+    #expect(try await Git.remoteBranches(repo: f.repo) == ["main"])
+}
+
 @Test func diffShowsTrackedAndUntrackedFiles() async throws {
     let f = try await Fixture()
     try f.write(f.repo, "a.txt", "two\n")

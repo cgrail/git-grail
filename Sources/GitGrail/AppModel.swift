@@ -6,6 +6,7 @@ struct Project: Identifiable {
     let path: String
     var main = "main"
     var worktrees: [Worktree] = []
+    var branches: [String] = []  // the branches of origin
     var status: [String: WorktreeStatus] = [:]
     var error: String?
     var mainHasChanges = false
@@ -122,6 +123,7 @@ final class AppModel {
                 record("Create main worktree", p.name, ok: true, wt.path)
             }
             p.worktrees = try await Git.worktrees(repo: path)
+            p.branches = try await Git.remoteBranches(repo: path)
             let (wts, base) = (p.worktrees, p.base)
             p.status = await withTaskGroup(of: (String, WorktreeStatus).self) { g in
                 for wt in wts { g.addTask { (wt.path, await Git.status(wt.path, base: base)) } }
