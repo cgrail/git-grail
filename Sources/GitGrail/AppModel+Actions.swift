@@ -41,6 +41,13 @@ extension AppModel {
         await perform("Comment on pull request", on: wt) { try await Git.comment(wt, text); return text }
     }
 
+    func comment(_ wt: String, on line: DiffLine, of pr: PullRequest, _ text: String) async -> Bool {
+        await perform("Comment on line", on: wt) {
+            try await Git.comment(wt, on: line, of: pr, text)
+            return "\(line.path ?? ""):\(line.new ?? line.old ?? 0) \(text)"
+        }
+    }
+
     func merge(_ wt: String, method: MergeMethod) async {
         guard let p = project(ofWorktree: wt) else { return }
         if await perform("Merge pull request", on: wt, { try await Git.merge(wt, method: method); return method.rawValue }) {

@@ -34,13 +34,14 @@ public struct RemoteRepo: Decodable, Hashable, Sendable, Identifiable {
     public var id: String { nameWithOwner }
 }
 
-/// A pull request, as `gh pr view --json number,title,state,url,updatedAt` gives it.
+/// A pull request, as `gh pr view --json number,title,state,url,updatedAt,headRefOid` gives it.
 public struct PullRequest: Decodable, Hashable, Sendable {
     public let number: Int
     public let title: String
     public let state: String  // OPEN, CLOSED or MERGED
     public let url: URL
     public let updatedAt: String
+    public let headRefOid: String  // the last commit, which a line comment refers to
     public var isOpen: Bool { state == "OPEN" }
 }
 
@@ -48,6 +49,18 @@ public struct PullRequest: Decodable, Hashable, Sendable {
 public struct PullRequestHead: Decodable, Hashable, Sendable {
     public let headRefName: String
     public let headRefOid: String
+}
+
+/// One line of a unified diff, with its file and line numbers.
+public struct DiffLine: Hashable, Sendable, Identifiable {
+    public let index: Int  // the position in the diff
+    public let text: String
+    public let path: String?  // nil outside a file
+    public let old: Int?  // the line number in the old file, nil for an added line
+    public let new: Int?  // the line number in the new file, nil for a removed line
+    public var id: Int { index }
+    /// True for a line of code, which can get a comment. False for a header line.
+    public var isCode: Bool { path != nil && (old != nil || new != nil) }
 }
 
 /// How GitHub merges a pull request. The raw value is the gh flag.

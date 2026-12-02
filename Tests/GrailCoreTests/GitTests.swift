@@ -257,18 +257,28 @@ struct Fixture {
         case "$2" in
           view) echo 'no pull requests found for branch "x"' >&2; exit 1 ;;
           create) echo https://github.com/a/b/pull/1 ;;
+          diff) echo "+x" ;;
         esac
         """)
+    let pr = try Parse.pullRequest(#"{"number":7,"state":"OPEN","title":"t","updatedAt":"u","headRefOid":"abc","url":"https://git.example.com/a/b/pull/7"}"#)
+    let lines = Parse.diffLines("--- a/a.txt\n+++ b/a.txt\n@@ -2 +2 @@\n-old\n+new")
     try await Git.$ghTool.withValue(gh) {
         #expect(try await Git.pullRequest(f.repo) == nil)
         #expect(try await Git.createPullRequest(f.repo) == "https://github.com/a/b/pull/1")
         try await Git.comment(f.repo, "looks good")
+        #expect(try await Git.pullRequestDiff(f.repo) == "+x\n")
+        try await Git.comment(f.repo, on: lines[3], of: pr, "why")
+        try await Git.comment(f.repo, on: lines[4], of: pr, "nice")
+        await #expect(throws: ShellError.self) { try await Git.comment(f.repo, on: lines[0], of: pr, "header") }
         try await Git.merge(f.repo, method: .squash)
     }
     #expect(f.read(f.root, "gh.log") == """
-        pr view --json number,title,state,url,updatedAt
+        pr view --json number,title,state,url,updatedAt,headRefOid
         pr create --fill
         pr comment --body looks good
+        pr diff --color never
+        api --hostname git.example.com repos/{owner}/{repo}/pulls/7/comments -f body=why -f commit_id=abc -f path=a.txt -F line=2 -f side=LEFT
+        api --hostname git.example.com repos/{owner}/{repo}/pulls/7/comments -f body=nice -f commit_id=abc -f path=a.txt -F line=2 -f side=RIGHT
         pr merge --squash
 
         """)

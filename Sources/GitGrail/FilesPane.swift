@@ -58,28 +58,48 @@ struct FilesPane: View {
     }
 }
 
-/// A fast diff view: it draws only the visible lines.
+/// A fast diff view: it draws only the visible lines. With `onComment`, each line of code gets a comment button.
 struct DiffView: View {
     let text: String
+    var placeholder = "Select a file to see its diff"
+    var onComment: ((DiffLine) -> Void)?
     static let maxLines = 20_000
 
     var body: some View {
-        let lines = text.split(separator: "\n", omittingEmptySubsequences: false).prefix(Self.maxLines)
         ScrollView([.vertical, .horizontal]) {
             LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                    Text(line.isEmpty ? " " : String(line))
-                        .font(.system(size: 12, design: .monospaced))
-                        .foregroundStyle(color(line))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(background(line))
-                }
+                ForEach(Parse.diffLines(text).prefix(Self.maxLines)) { DiffRow(line: $0, onComment: onComment) }
             }
             .textSelection(.enabled)
             .padding(8)
         }
         .background(Color(nsColor: .textBackgroundColor))
-        .overlay { if text.isEmpty { Text("Select a file to see its diff").foregroundStyle(.secondary) } }
+        .overlay { if text.isEmpty { Text(placeholder).foregroundStyle(.secondary) } }
+    }
+}
+
+private struct DiffRow: View {
+    let line: DiffLine
+    let onComment: ((DiffLine) -> Void)?
+    @State private var hover = false
+
+    var body: some View {
+        let s = Substring(line.text)
+        HStack(spacing: 4) {
+            if let onComment {
+                Button { onComment(line) } label: { Image(systemName: "plus.bubble") }
+                    .buttonStyle(.borderless)
+                    .opacity(hover && line.isCode ? 1 : 0)
+                    .disabled(!line.isCode)
+                    .help("Comment on this line")
+            }
+            Text(s.isEmpty ? " " : s)
+                .font(.system(size: 12, design: .monospaced))
+                .foregroundStyle(color(s))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(background(s))
+        .onHover { hover = $0 }
     }
 
     private func color(_ line: Substring) -> Color {

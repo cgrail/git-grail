@@ -2,13 +2,16 @@ import GrailCore
 import SwiftUI
 import WebKit
 
-/// The pull request of a feature branch: create it, read its page, comment on it and merge it.
+/// The pull request of a feature branch: create it, read its page and its diff, comment on it and merge it.
 struct PullRequestPane: View {
     @Environment(AppModel.self) private var model
     let wt: String
     let canCreate: Bool
     @State private var comment = ""
+    @State private var line: DiffLine?  // the line to comment on, nil for the whole pull request
+    @State private var showFiles = false
     @State private var mergeMethod: MergeMethod?
+    @FocusState private var commentFocused: Bool
 
     var body: some View {
         Group {
@@ -53,13 +56,32 @@ struct PullRequestPane: View {
                 }
             }
             .padding(8)
+            Picker("", selection: $showFiles) {
+                Text("Page").tag(false)
+                Text("Files").tag(true)
+            }
+            .pickerStyle(.segmented).labelsHidden().padding([.horizontal, .bottom], 8)
             Divider()
-            WebPageView(url: pr.url, version: pr.updatedAt)
+            if showFiles {
+                PullRequestFiles(wt: wt, pr: pr) { line = $0; commentFocused = true }
+            } else {
+                WebPageView(url: pr.url, version: pr.updatedAt)
+            }
             Divider()
-            HStack(alignment: .bottom) {
-                TextField("Comment", text: $comment, axis: .vertical).lineLimit(1...5)
-                Button("Comment") { Task { if await model.comment(wt, comment) { comment = "" } } }
-                    .disabled(comment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.busy)
+            VStack(alignment: .leading, spacing: 4) {
+                if let line {
+                    HStack {
+                        Text("On \(line.path ?? "") line \(line.new ?? line.old ?? 0)").font(.caption).foregroundStyle(.secondary)
+                        Button { self.line = nil } label: { Image(systemName: "xmark.circle.fill") }
+                            .buttonStyle(.borderless)
+                            .help("Comment on the whole pull request")
+                    }
+                }
+                HStack(alignment: .bottom) {
+                    TextField("Comment", text: $comment, axis: .vertical).lineLimit(1...5).focused($commentFocused)
+                    Button("Comment") { Task { if await send(pr) { (comment, line) = ("", nil) } } }
+                        .disabled(comment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.busy)
+                }
             }
             .padding(8)
         }
@@ -70,6 +92,27 @@ struct PullRequestPane: View {
         } message: { _ in
             Text("GitHub merges the branch into main. Then the app removes the worktree and the branch, if all your work is in the pull request.")
         }
+    }
+
+    private func send(_ pr: PullRequest) async -> Bool {
+        if let line { return await model.comment(wt, on: line, of: pr, comment) }
+        return await model.comment(wt, comment)
+    }
+}
+
+/// The diff of a pull request, as GitHub shows it. Each line of code has a comment button.
+struct PullRequestFiles: View {
+    let wt: String
+    let pr: PullRequest
+    let onComment: (DiffLine) -> Void
+    @State private var diff = ""
+    @State private var error: String?
+
+    var body: some View {
+        DiffView(text: diff, placeholder: error ?? "Loading the diff…", onComment: onComment)
+            .task(id: pr.headRefOid) {
+                do { (diff, error) = (try await Git.pullRequestDiff(wt), nil) } catch { self.error = "\(error)" }
+            }
     }
 }
 

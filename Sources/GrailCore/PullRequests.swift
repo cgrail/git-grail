@@ -13,7 +13,7 @@ extension Git {
     /// The pull request of the worktree's branch, or nil if the branch has none.
     public static func pullRequest(_ wt: String) async throws -> PullRequest? {
         do {
-            return try Parse.pullRequest(try await gh(["pr", "view", "--json", "number,title,state,url,updatedAt"], wt))
+            return try Parse.pullRequest(try await gh(["pr", "view", "--json", "number,title,state,url,updatedAt,headRefOid"], wt))
         } catch let e as ShellError where e.output.contains("no pull requests found") {
             return nil
         }
@@ -26,6 +26,21 @@ extension Git {
 
     public static func comment(_ wt: String, _ text: String) async throws {
         try await gh(["pr", "comment", "--body", text], wt)
+    }
+
+    /// The diff of the pull request, as GitHub shows it.
+    public static func pullRequestDiff(_ wt: String) async throws -> String {
+        try await gh(["pr", "diff", "--color", "never"], wt)
+    }
+
+    /// Adds a review comment to one line of the pull request diff.
+    public static func comment(_ wt: String, on line: DiffLine, of pr: PullRequest, _ text: String) async throws {
+        guard let path = line.path, let n = line.new ?? line.old else {
+            throw ShellError(command: "comment", code: 1, output: "Only a line of code can get a comment.")
+        }
+        try await gh(["api", "--hostname", pr.url.host() ?? "github.com", "repos/{owner}/{repo}/pulls/\(pr.number)/comments",
+                      "-f", "body=" + text, "-f", "commit_id=" + pr.headRefOid, "-f", "path=" + path,
+                      "-F", "line=\(n)", "-f", "side=" + (line.new == nil ? "LEFT" : "RIGHT")], wt)
     }
 
     /// Merges the pull request on GitHub. `removeMerged` then removes the worktree and the branch.

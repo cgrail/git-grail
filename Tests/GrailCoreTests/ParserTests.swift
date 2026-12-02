@@ -83,7 +83,31 @@ import Testing
 }
 
 @Test func parsesPullRequest() throws {
-    let pr = try Parse.pullRequest(#"{"number":7,"state":"OPEN","title":"Add x","updatedAt":"2026-12-02T10:00:00Z","url":"https://github.com/a/b/pull/7"}"#)
+    let pr = try Parse.pullRequest(#"{"number":7,"state":"OPEN","title":"Add x","updatedAt":"2026-12-02T10:00:00Z","headRefOid":"abc","url":"https://github.com/a/b/pull/7"}"#)
     #expect(pr.number == 7 && pr.title == "Add x" && pr.isOpen)
     #expect(pr.url.absoluteString == "https://github.com/a/b/pull/7")
+}
+
+@Test func parsesDiffLinesWithFilesAndNumbers() {
+    let lines = Parse.diffLines(#"""
+        diff --git a/a.txt b/a.txt
+        index 1..2 100644
+        --- a/a.txt
+        +++ b/a.txt
+        @@ -1,3 +1,3 @@ title
+         one
+        --- two
+        +two
+         three
+        diff --git a/gone.txt b/gone.txt
+        deleted file mode 100644
+        --- a/gone.txt
+        +++ /dev/null
+        @@ -1 +0,0 @@
+        -bye
+        \ No newline at end of file
+        """#)
+    let code = lines.filter(\.isCode).map { "\($0.path ?? "-"):\($0.old ?? 0):\($0.new ?? 0)" }
+    #expect(code == ["a.txt:1:1", "a.txt:2:0", "a.txt:0:2", "a.txt:3:3", "gone.txt:1:0"])
+    #expect(lines[6].text == "--- two" && lines[6].id == 6)
 }

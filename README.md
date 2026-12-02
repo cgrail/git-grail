@@ -84,7 +84,9 @@ The app checks for conflicts with `git merge-tree`, in memory. It does not chang
 - If the branch has no pull request, **Create Pull Request** pushes and runs `gh pr create --fill`.
 - The pane shows the pull request page from GitHub. Log in to GitHub in the pane one time. The login stays.
 - The safari button opens the page in your browser.
+- **Files** shows the diff of the pull request, as GitHub shows it.
 - Type in the comment box and select **Comment** to add a comment with `gh pr comment`.
+- To comment on one line, go to **Files**, move the pointer over the line and select its comment button. The comment box then comments on that line. The ✕ button changes it back to a comment on the pull request.
 - **Merge** merges with a merge commit, a squash or a rebase, with `gh pr merge`. Then the app removes the worktree and the branch, as a sync does.
 
 ### Action log

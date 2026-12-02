@@ -53,7 +53,7 @@ public enum Parse {
         try JSONDecoder().decode([RemoteRepo].self, from: Data(text.utf8))
     }
 
-    /// Parses `gh pr view --json number,title,state,url,updatedAt`.
+    /// Parses `gh pr view --json number,title,state,url,updatedAt,headRefOid`.
     public static func pullRequest(_ text: String) throws -> PullRequest {
         try JSONDecoder().decode(PullRequest.self, from: Data(text.utf8))
     }
@@ -61,6 +61,39 @@ public enum Parse {
     /// Parses `gh pr list --json headRefName,headRefOid`.
     public static func mergedHeads(_ text: String) throws -> [PullRequestHead] {
         try JSONDecoder().decode([PullRequestHead].self, from: Data(text.utf8))
+    }
+
+    /// Parses a unified diff from git or gh into lines with their file and line numbers.
+    public static func diffLines(_ text: String) -> [DiffLine] {
+        var path: String?, oldPath: String?, old = 0, new = 0, inHunk = false
+        return text.split(separator: "\n", omittingEmptySubsequences: false).enumerated().map { i, sub in
+            let line = String(sub)
+            var o: Int?, n: Int?
+            if line.hasPrefix("diff ") {
+                (path, oldPath, inHunk) = (nil, nil, false)
+            } else if !inHunk && line.hasPrefix("--- ") {
+                oldPath = filePath(line)
+            } else if !inHunk && line.hasPrefix("+++ ") {
+                path = filePath(line) ?? oldPath  // a deleted file has only the old path
+            } else if line.hasPrefix("@@") {
+                // "@@ -12,3 +14,5 @@": the first line of the hunk in the old and the new file
+                let starts = line.split(separator: " ").dropFirst().prefix(2).map { Int($0.dropFirst().split(separator: ",")[0]) ?? 0 }
+                (old, new, inHunk) = (starts.first ?? 0, starts.last ?? 0, true)
+            } else if inHunk && line.hasPrefix("+") {
+                n = new; new += 1
+            } else if inHunk && line.hasPrefix("-") {
+                o = old; old += 1
+            } else if inHunk && line.hasPrefix(" ") {
+                (o, n) = (old, new); old += 1; new += 1
+            }
+            return DiffLine(index: i, text: line, path: path, old: o, new: n)
+        }
+    }
+
+    /// The path in a "--- a/x" or "+++ b/x" line, nil for /dev/null.
+    static func filePath(_ line: String) -> String? {
+        let p = line.dropFirst(4)
+        return p == "/dev/null" ? nil : String(p.dropFirst(2))
     }
 
     /// Makes a .gitignore line that matches only this exact path from the worktree root.
