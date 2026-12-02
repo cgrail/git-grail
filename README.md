@@ -89,6 +89,8 @@ The app checks for conflicts with `git merge-tree`, in memory. It does not chang
   If the branch has a description, it is the title of the pull request.
 - The pane shows the pull request page from GitHub. Log in to GitHub in the pane one time. The login stays.
 - The safari button opens the page in your browser.
+- Below the title, the pane shows if the pull request is a draft, its review state, and conflicts with the base branch.
+- **Checks** shows the checks of the pull request, for example failed builds, with the worst state first. Select a check to open its page. If a check failed, the list is open.
 - **Files** shows the diff of the pull request, as GitHub shows it.
 - Type in the comment box and select **Comment** to add a comment with `gh pr comment`.
 - To comment on one line, go to **Files**, move the pointer over the line and select its comment button. The comment box then comments on that line. The ✕ button changes it back to a comment on the pull request.

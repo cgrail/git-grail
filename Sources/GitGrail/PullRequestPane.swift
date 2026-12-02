@@ -56,6 +56,7 @@ struct PullRequestPane: View {
                 }
             }
             .padding(8)
+            PullRequestStatus(pr: pr).padding([.horizontal, .bottom], 8)
             Picker("", selection: $showFiles) {
                 Text("Page").tag(false)
                 Text("Files").tag(true)
@@ -113,6 +114,65 @@ struct PullRequestFiles: View {
             .task(id: pr.headRefOid) {
                 do { (diff, error) = (try await Git.pullRequestDiff(wt), nil) } catch { self.error = "\(error)" }
             }
+    }
+}
+
+/// The state of a pull request: draft, review, conflicts, and each check. A failed check opens the list.
+struct PullRequestStatus: View {
+    let pr: PullRequest
+    @State private var expanded: Bool?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                if pr.isDraft { badge("Draft", .secondary) }
+                switch pr.reviewDecision {
+                case "APPROVED": badge("Approved", .green)
+                case "CHANGES_REQUESTED": badge("Changes requested", .red)
+                case "REVIEW_REQUIRED": badge("Review required", .orange)
+                default: EmptyView()
+                }
+                if pr.mergeable == "CONFLICTING" { badge("Conflicts with the base branch", .red) }
+            }
+            if !pr.statusCheckRollup.isEmpty {
+                DisclosureGroup(isExpanded: Binding { expanded ?? (pr.checks == .failed) } set: { expanded = $0 }) {
+                    ForEach(pr.statusCheckRollup, id: \.self) { c in
+                        HStack {
+                            CheckIcon(state: c.state)
+                            if let url = c.url { Link(c.name, destination: url) } else { Text(c.name) }
+                        }
+                    }
+                } label: {
+                    HStack { CheckIcon(state: pr.checks); Text("Checks: " + summary) }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var summary: String {
+        [(CheckState.failed, "failed"), (.pending, "running"), (.passed, "passed"), (.skipped, "skipped")].compactMap { state, word in
+            let n = pr.statusCheckRollup.filter { $0.state == state }.count
+            return n > 0 ? "\(n) \(word)" : nil
+        }.joined(separator: ", ")
+    }
+
+    private func badge(_ text: String, _ color: Color) -> some View {
+        Text(text).font(.caption.bold()).foregroundStyle(color)
+            .padding(.horizontal, 6).background(color.opacity(0.15), in: Capsule())
+    }
+}
+
+struct CheckIcon: View {
+    let state: CheckState?
+
+    var body: some View {
+        switch state {
+        case .passed: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).help("Passed")
+        case .failed: Image(systemName: "xmark.circle.fill").foregroundStyle(.red).help("Failed")
+        case .pending: Image(systemName: "clock.fill").foregroundStyle(.orange).help("Running")
+        case .skipped, nil: Image(systemName: "minus.circle").foregroundStyle(.secondary).help("Skipped")
+        }
     }
 }
 

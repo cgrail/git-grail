@@ -82,10 +82,21 @@ import Testing
     #expect(Parse.ignoreLine("#a*[b]?!\\ ") == "/\\#a\\*\\[b]\\?\\!\\\\\\ ")
 }
 
-@Test func parsesPullRequest() throws {
-    let pr = try Parse.pullRequest(#"{"number":7,"state":"OPEN","title":"Add x","updatedAt":"2026-12-02T10:00:00Z","headRefOid":"abc","url":"https://github.com/a/b/pull/7"}"#)
-    #expect(pr.number == 7 && pr.title == "Add x" && pr.isOpen)
-    #expect(pr.url.absoluteString == "https://github.com/a/b/pull/7")
+@Test func parsesPullRequestWithChecks() throws {
+    let pr = try Parse.pullRequest(#"""
+        {"number":7,"state":"OPEN","title":"Add x","updatedAt":"u","headRefOid":"abc","url":"https://github.com/a/b/pull/7",
+         "isDraft":true,"mergeable":"CONFLICTING","reviewDecision":null,"statusCheckRollup":[
+          {"__typename":"CheckRun","name":"build","status":"COMPLETED","conclusion":"FAILURE","detailsUrl":"https://ci/1"},
+          {"__typename":"CheckRun","name":"lint","status":"IN_PROGRESS","conclusion":"","detailsUrl":""},
+          {"__typename":"CheckRun","name":"docs","status":"COMPLETED","conclusion":"SKIPPED"},
+          {"__typename":"StatusContext","context":"jenkins","state":"SUCCESS","targetUrl":"https://jenkins/2"}]}
+        """#)
+    #expect(pr.number == 7 && pr.title == "Add x" && pr.isOpen && pr.isDraft && pr.mergeable == "CONFLICTING")
+    #expect(pr.url.absoluteString == "https://github.com/a/b/pull/7" && pr.reviewDecision == nil)
+    #expect(pr.statusCheckRollup.map(\.name) == ["build", "lint", "docs", "jenkins"])
+    #expect(pr.statusCheckRollup.map(\.state) == [.failed, .pending, .skipped, .passed])
+    #expect(pr.statusCheckRollup.map(\.url?.absoluteString) == ["https://ci/1", nil, nil, "https://jenkins/2"])
+    #expect(pr.checks == .failed)
 }
 
 @Test func parsesDiffLinesWithFilesAndNumbers() {

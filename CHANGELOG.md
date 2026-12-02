@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The pull request pane shows each check, for example a failed build, and the draft, review and conflict state.
 - Suggest asks Claude for a commit message. You can edit it before you commit.
 - A new feature branch can start from a short description. The app makes the branch name from it, and the pull request gets it as its title.
 - The pull request pane shows the diff of the pull request. You can comment on one line of it.

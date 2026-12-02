@@ -260,7 +260,7 @@ struct Fixture {
           diff) echo "+x" ;;
         esac
         """)
-    let pr = try Parse.pullRequest(#"{"number":7,"state":"OPEN","title":"t","updatedAt":"u","headRefOid":"abc","url":"https://git.example.com/a/b/pull/7"}"#)
+    let pr = try Parse.pullRequest(#"{"number":7,"state":"OPEN","title":"t","updatedAt":"u","headRefOid":"abc","url":"https://git.example.com/a/b/pull/7","isDraft":false,"mergeable":"MERGEABLE","reviewDecision":"","statusCheckRollup":[]}"#)
     let lines = Parse.diffLines("--- a/a.txt\n+++ b/a.txt\n@@ -2 +2 @@\n-old\n+new")
     try await Git.$ghTool.withValue(gh) {
         #expect(try await Git.pullRequest(f.repo) == nil)
@@ -273,7 +273,7 @@ struct Fixture {
         try await Git.merge(f.repo, method: .squash)
     }
     #expect(f.read(f.root, "gh.log") == """
-        pr view --json number,title,state,url,updatedAt,headRefOid
+        pr view --json number,title,state,url,updatedAt,headRefOid,isDraft,mergeable,reviewDecision,statusCheckRollup
         pr create --fill
         pr comment --body looks good
         pr diff --color never
