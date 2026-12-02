@@ -6,6 +6,7 @@ struct WorktreeView: View {
     @Environment(AppModel.self) private var model
     let wt: String
     @State private var confirmRemove = false
+    @AppStorage("showPullRequest") private var showPullRequest = true
 
     var body: some View {
         if let (p, w) = model.worktree(wt) {
@@ -23,6 +24,9 @@ struct WorktreeView: View {
                 HSplitView {
                     FilesPane(wt: wt).frame(minWidth: 240, idealWidth: 320, maxWidth: 500)
                     DiffView(text: model.diff).frame(minWidth: 300, maxWidth: .infinity)
+                    if !isMain && showPullRequest {
+                        PullRequestPane(wt: wt, canCreate: s.ahead > 0).frame(minWidth: 320, idealWidth: 480, maxWidth: .infinity)
+                    }
                 }
             }
             .navigationTitle(w.name)
@@ -86,9 +90,8 @@ struct WorktreeView: View {
             if !isMain {
                 Button { Task { await model.push(wt) } } label: { Label("Push", systemImage: "arrow.up.circle") }
                     .disabled(model.busy)
-                Button { Task { await model.createPullRequest(wt) } } label: { Label("Pull Request", systemImage: "arrow.triangle.merge") }
-                    .help("Push and create a pull request with gh")
-                    .disabled(s.ahead == 0 || model.busy)
+                Toggle(isOn: $showPullRequest) { Label("Pull Request", systemImage: "arrow.triangle.merge") }
+                    .help("Show or hide the pull request")
                 Button(role: .destructive) { confirmRemove = true } label: { Label("Remove Worktree", systemImage: "trash") }
                     .disabled(wt == p.path || model.busy)
             }

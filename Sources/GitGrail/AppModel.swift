@@ -23,6 +23,12 @@ struct Project: Identifiable {
     }
 }
 
+/// The pull request of a worktree's branch. Both are nil when the branch has no pull request.
+struct PullRequestInfo {
+    var pr: PullRequest?
+    var error: String?
+}
+
 enum Selection: Hashable {
     case project(String), worktree(String)
 }
@@ -39,6 +45,7 @@ final class AppModel {
     var selectedFile: String?
     var diff = ""
     var excluded: [String: Set<String>] = [:]  // worktree path -> files to leave out of the commit
+    var pullRequests: [String: PullRequestInfo] = [:]  // worktree path -> its pull request
     var busy = false
     var syncing = false
     var lastSync: Date?
@@ -123,7 +130,10 @@ final class AppModel {
             p.error = "\(error)"
         }
         replace(p)
-        if let wt = selectedWorktree, p.worktrees.contains(where: { $0.path == wt }) { await loadFiles(wt) }
+        if let wt = selectedWorktree, p.worktrees.contains(where: { $0.path == wt }) {
+            await loadFiles(wt)
+            await loadPullRequest(wt)
+        }
     }
 
     func refreshSelected() async {
@@ -152,6 +162,16 @@ final class AppModel {
         guard let f = files.first(where: { $0.path == selectedFile }) else { diff = ""; return }
         let text = (try? await Git.diff(wt, file: f)) ?? ""
         if selectedWorktree == wt && selectedFile == f.path { diff = text }
+    }
+
+    /// Loads the pull request of a feature worktree with gh. The main worktree has none.
+    func loadPullRequest(_ wt: String) async {
+        guard let (p, w) = worktree(wt), w.branch != p.main else { return }
+        do {
+            pullRequests[wt] = PullRequestInfo(pr: try await Git.pullRequest(wt))
+        } catch {
+            pullRequests[wt] = PullRequestInfo(error: "\(error)")
+        }
     }
 
     func toggleExcluded(_ wt: String, _ file: String) {

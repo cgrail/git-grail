@@ -217,3 +217,35 @@ struct Fixture {
     #expect(clone?.output.contains(host) == true)
     #expect(list?.output.contains(host) == true)
 }
+
+@Test func pullRequestCommandsReportGhError() async throws {
+    let wt = try await Fixture().feature()  // origin is a local folder, so gh fails at once without the network
+    await #expect(throws: ShellError.self) { try await Git.pullRequest(wt) }
+}
+
+@Test func pullRequestCommandsSendArgumentsToGh() async throws {
+    let f = try await Fixture()
+    let gh = f.root + "/gh", log = f.root + "/gh.log"
+    try f.write(f.root, "gh", """
+        #!/bin/sh
+        echo "$@" >> \(log)
+        case "$2" in
+          view) echo 'no pull requests found for branch "x"' >&2; exit 1 ;;
+          create) echo https://github.com/a/b/pull/1 ;;
+        esac
+        """)
+    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: gh)
+    try await Git.$ghTool.withValue(gh) {
+        #expect(try await Git.pullRequest(f.repo) == nil)
+        #expect(try await Git.createPullRequest(f.repo) == "https://github.com/a/b/pull/1")
+        try await Git.comment(f.repo, "looks good")
+        try await Git.merge(f.repo, method: .squash)
+    }
+    #expect(f.read(f.root, "gh.log") == """
+        pr view --json number,title,state,url,updatedAt
+        pr create --fill
+        pr comment --body looks good
+        pr merge --squash
+
+        """)
+}

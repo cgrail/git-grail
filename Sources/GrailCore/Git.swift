@@ -163,11 +163,6 @@ public enum Git {
         try await git(["push", "-u", "origin", "HEAD"], wt)
     }
 
-    /// Opens a pull request for the current branch with gh and returns its URL.
-    public static func createPullRequest(_ wt: String) async throws -> String {
-        try await Shell.run("gh", ["pr", "create", "--fill"], in: wt).trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
     // MARK: Undo and redo
 
     /// Each worktree has its own redo stack in `git stash`, found by this tag.

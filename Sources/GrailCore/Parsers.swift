@@ -53,6 +53,11 @@ public enum Parse {
         try JSONDecoder().decode([RemoteRepo].self, from: Data(text.utf8))
     }
 
+    /// Parses `gh pr view --json number,title,state,url,updatedAt`.
+    public static func pullRequest(_ text: String) throws -> PullRequest {
+        try JSONDecoder().decode(PullRequest.self, from: Data(text.utf8))
+    }
+
     /// Makes a .gitignore line that matches only this exact path from the worktree root.
     public static func ignoreLine(_ path: String) -> String {
         var line = ""

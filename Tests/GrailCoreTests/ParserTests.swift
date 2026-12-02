@@ -81,3 +81,9 @@ import Testing
     #expect(Parse.ignoreLine("dir/a.txt") == "/dir/a.txt")
     #expect(Parse.ignoreLine("#a*[b]?!\\ ") == "/\\#a\\*\\[b]\\?\\!\\\\\\ ")
 }
+
+@Test func parsesPullRequest() throws {
+    let pr = try Parse.pullRequest(#"{"number":7,"state":"OPEN","title":"Add x","updatedAt":"2026-12-02T10:00:00Z","url":"https://github.com/a/b/pull/7"}"#)
+    #expect(pr.number == 7 && pr.title == "Add x" && pr.isOpen)
+    #expect(pr.url.absoluteString == "https://github.com/a/b/pull/7")
+}

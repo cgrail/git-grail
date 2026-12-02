@@ -4,16 +4,21 @@ import GrailCore
 /// User actions on a worktree. Each action goes to the log and refreshes the project.
 extension AppModel {
     /// Runs `op`, logs the result, and refreshes. `op` can return a detail for the log.
-    func perform(_ action: String, on wt: String, _ op: @escaping @Sendable () async throws -> String?) async {
-        guard let (p, w) = worktree(wt) else { return }
+    /// Returns false when `op` failed.
+    @discardableResult
+    func perform(_ action: String, on wt: String, _ op: @escaping @Sendable () async throws -> String?) async -> Bool {
+        guard let (p, w) = worktree(wt) else { return false }
         busy = true
         defer { busy = false }
+        var ok = true
         do {
             record(action, "\(p.name) / \(w.name)", ok: true, try await op() ?? "")
         } catch {
             fail(action, "\(p.name) / \(w.name)", error)
+            ok = false
         }
         await refresh(p.path)
+        return ok
     }
 
     func rebase(_ wt: String) async {
@@ -30,6 +35,14 @@ extension AppModel {
             try await Git.push(wt)
             return try await Git.createPullRequest(wt)
         }
+    }
+
+    func comment(_ wt: String, _ text: String) async -> Bool {
+        await perform("Comment on pull request", on: wt) { try await Git.comment(wt, text); return text }
+    }
+
+    func merge(_ wt: String, method: MergeMethod) async {
+        await perform("Merge pull request", on: wt) { try await Git.merge(wt, method: method); return method.rawValue }
     }
 
     func commit(_ wt: String, message: String) async {

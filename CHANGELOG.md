@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A feature worktree shows its pull request in a pane on the right. You can create it, read its page, comment on it and merge it.
 - Git Grail runs on Macs with Apple silicon and on Intel Macs.
 - Clone from GitHub lists your repos from `gh`. You can search the list.
 - Clone from GitHub can use another GitHub server, for example a company server. The app keeps the last server you used.

@@ -34,6 +34,21 @@ public struct RemoteRepo: Decodable, Hashable, Sendable, Identifiable {
     public var id: String { nameWithOwner }
 }
 
+/// A pull request, as `gh pr view --json number,title,state,url,updatedAt` gives it.
+public struct PullRequest: Decodable, Hashable, Sendable {
+    public let number: Int
+    public let title: String
+    public let state: String  // OPEN, CLOSED or MERGED
+    public let url: URL
+    public let updatedAt: String
+    public var isOpen: Bool { state == "OPEN" }
+}
+
+/// How GitHub merges a pull request. The raw value is the gh flag.
+public enum MergeMethod: String, CaseIterable, Sendable {
+    case merge, squash, rebase
+}
+
 public enum SyncState: Sendable {
     case upToDate, behind, conflict, unknown
 }

@@ -65,7 +65,16 @@ The app checks for conflicts with `git merge-tree`, in memory. It does not chang
 - To ignore an untracked file, right-click it and select **Add to .gitignore**. The app adds the exact path to the `.gitignore` at the worktree root.
 - **Undo All** removes all changes of the worktree. **Redo** brings back the last removed changes.
   Undo and reset save the changes with `git stash`, so Redo can always restore them.
-- **Push** runs `git push -u origin HEAD`. **Pull Request** pushes and runs `gh pr create --fill`.
+- **Push** runs `git push -u origin HEAD`.
+
+### Pull requests
+
+- The pull request pane is on the right of a feature worktree. **Pull Request** in the toolbar shows or hides it.
+- If the branch has no pull request, **Create Pull Request** pushes and runs `gh pr create --fill`.
+- The pane shows the pull request page from GitHub. Log in to GitHub in the pane one time. The login stays.
+- The safari button opens the page in your browser.
+- Type in the comment box and select **Comment** to add a comment with `gh pr comment`.
+- **Merge** merges with a merge commit, a squash or a rebase, with `gh pr merge`. The worktree and the branch stay.
 
 ### Action log
 

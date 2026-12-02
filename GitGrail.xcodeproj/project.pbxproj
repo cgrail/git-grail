@@ -15,7 +15,12 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		C0FFEE000000000000000004 /* GitGrail */ = {isa = PBXFileSystemSynchronizedRootGroup; name = GitGrail; path = Sources/GitGrail; sourceTree = "<group>"; };
+		C0FFEE000000000000000004 /* GitGrail */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = GitGrail;
+			path = Sources/GitGrail;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
