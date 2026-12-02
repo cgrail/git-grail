@@ -63,6 +63,19 @@ extension AppModel {
         }
     }
 
+    /// Asks claude for a commit message for the files that go into the commit. Returns nil when it fails.
+    func suggestCommitMessage(_ wt: String) async -> String? {
+        let target = worktree(wt).map { "\($0.0.name) / \($0.1.name)" } ?? wt
+        do {
+            let message = try await Git.suggestCommitMessage(wt, excluded: excluded[wt] ?? [])
+            record("Suggest commit message", target, ok: true, message)
+            return message
+        } catch {
+            fail("Suggest commit message", target, error)
+            return nil
+        }
+    }
+
     func resetFile(_ wt: String, _ file: FileChange) async {
         await perform("Reset file", on: wt) { try await Git.resetFile(wt, file: file); return file.path }
     }

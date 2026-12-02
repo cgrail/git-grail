@@ -6,6 +6,7 @@ struct FilesPane: View {
     @Environment(AppModel.self) private var model
     let wt: String
     @State private var message = ""
+    @State private var suggesting = false
 
     var body: some View {
         @Bindable var model = model
@@ -39,14 +40,34 @@ struct FilesPane: View {
             .onChange(of: model.selectedFile) { Task { await model.loadDiff(wt) } }
             Divider()
             VStack(alignment: .trailing, spacing: 6) {
-                TextField("Commit message", text: $message, axis: .vertical).lineLimit(2...5)
-                Button("Commit \(included) of \(model.files.count) files") {
-                    Task { await model.commit(wt, message: message); message = "" }
+                TextField("Commit message", text: $message, axis: .vertical).lineLimit(2...8)
+                HStack {
+                    if suggesting {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Button { suggest() } label: { Label("Suggest", systemImage: "sparkles") }
+                            .help(message.isEmpty ? "Ask claude for a commit message. You can edit it before you commit."
+                                                  : "Clear the message to get a suggestion")
+                            .disabled(!message.isEmpty || included == 0)
+                    }
+                    Spacer()
+                    Button("Commit \(included) of \(model.files.count) files") {
+                        Task { await model.commit(wt, message: message); message = "" }
+                    }
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .disabled(message.trimmingCharacters(in: .whitespaces).isEmpty || included == 0 || model.busy)
                 }
-                .keyboardShortcut(.return, modifiers: .command)
-                .disabled(message.trimmingCharacters(in: .whitespaces).isEmpty || included == 0 || model.busy)
             }
             .padding(8)
+        }
+    }
+
+    private func suggest() {
+        suggesting = true
+        Task {
+            // Keep what the user typed while claude was busy.
+            if let text = await model.suggestCommitMessage(wt), message.isEmpty { message = text }
+            suggesting = false
         }
     }
 

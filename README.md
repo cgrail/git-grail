@@ -10,6 +10,7 @@ Fetch, push, clone and pull requests use the login that `git` and `gh` already h
 - `git` 2.38 or later (the app uses `git merge-tree --write-tree`)
 - `gh` with `gh auth login` done, for clone and pull requests
 - Visual Studio Code, for "Open in VS Code"
+- The `claude` CLI with a login, for commit message suggestions
 
 ## Build and run
 
@@ -74,6 +75,7 @@ The app checks for conflicts with `git merge-tree`, in memory. It does not chang
 
 - The worktree page lists the changed files. Select a file to see its diff.
 - Clear the checkbox of a file to leave it out of the commit.
+- **Suggest** asks the `claude` CLI for a commit message. Claude gets the diff of the files that go into the commit, and no tools. You can edit the message before you commit. If the message box has text, **Suggest** is off.
 - The reset button of a file removes its changes.
 - To ignore an untracked file, right-click it and select **Add to .gitignore**. The app adds the exact path to the `.gitignore` at the worktree root.
 - **Undo All** removes all changes of the worktree. **Redo** brings back the last removed changes.

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Suggest asks Claude for a commit message. You can edit it before you commit.
 - A new feature branch can start from a short description. The app makes the branch name from it, and the pull request gets it as its title.
 - The pull request pane shows the diff of the pull request. You can comment on one line of it.
 - When a pull request is merged, the app removes its worktree and branch. It keeps a worktree with work that is not in the pull request.

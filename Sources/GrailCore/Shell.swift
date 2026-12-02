@@ -18,7 +18,8 @@ public enum Shell {
     // Apps started from Finder get a minimal PATH, so add the usual tool folders.
     static let env: [String: String] = {
         var env = ProcessInfo.processInfo.environment
-        env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:" + (env["PATH"] ?? "")
+        let local = FileManager.default.homeDirectoryForCurrentUser.path + "/.local/bin"  // where claude installs itself
+        env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:\(local):" + (env["PATH"] ?? "")
         env["GIT_TERMINAL_PROMPT"] = "0"  // fail fast instead of hanging on a hidden prompt
         env["GIT_OPTIONAL_LOCKS"] = "0"  // background status must not block the user's git
         return env

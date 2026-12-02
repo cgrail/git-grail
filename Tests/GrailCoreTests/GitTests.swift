@@ -46,11 +46,11 @@ struct Fixture {
         try await Git.fetch(repo: repo)
     }
 
-    /// Writes a fake gh that runs `script` and returns its path. A test runs it with `Git.$ghTool.withValue`.
-    func fakeGh(_ script: String) throws -> String {
-        try write(root, "gh", "#!/bin/sh\n" + script)
-        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: root + "/gh")
-        return root + "/gh"
+    /// Writes a fake CLI that runs `script` and returns its path. A test runs it with `Git.$ghTool.withValue` or `Git.$claudeTool.withValue`.
+    func fakeTool(_ script: String) throws -> String {
+        try write(root, "tool", "#!/bin/sh\n" + script)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: root + "/tool")
+        return root + "/tool"
     }
 
     func head(_ dir: String) async throws -> String {
@@ -252,7 +252,7 @@ struct Fixture {
 
 @Test func pullRequestCommandsSendArgumentsToGh() async throws {
     let f = try await Fixture()
-    let gh = try f.fakeGh("""
+    let gh = try f.fakeTool("""
         echo "$@" >> \(f.root)/gh.log
         case "$2" in
           view) echo 'no pull requests found for branch "x"' >&2; exit 1 ;;
@@ -296,7 +296,7 @@ struct Fixture {
     try await f.commit(f.root + "/repo.worktrees/more", "late.txt", "not in the pull request\n")
     try f.write(f.root + "/repo.worktrees/dirty", "new.txt", "not committed\n")
     try f.write(f.root, "merged.json", "[" + heads.joined(separator: ",") + "]")
-    let gh = try f.fakeGh("cat \(f.root)/merged.json")
+    let gh = try f.fakeTool("cat \(f.root)/merged.json")
     let removed = try await Git.$ghTool.withValue(gh) { try await Git.removeMerged(repo: f.repo, main: "main") }
     #expect(removed.map(\.name) == ["done"])
     #expect(try await Git.worktrees(repo: f.repo).compactMap(\.branch).sorted() == ["dirty", "main", "more"])
@@ -308,7 +308,25 @@ struct Fixture {
 @Test func pullRequestTitleComesFromBranchDescription() async throws {
     let f = try await Fixture()
     let wt = try await Git.addWorktree(repo: f.repo, branch: "feature/login", main: "main", description: "Add login button")
-    let gh = try f.fakeGh("echo \"$@\" >> \(f.root)/gh.log")
+    let gh = try f.fakeTool("echo \"$@\" >> \(f.root)/gh.log")
     _ = try await Git.$ghTool.withValue(gh) { try await Git.createPullRequest(wt) }
     #expect(f.read(f.root, "gh.log") == "pr create --fill --title Add login button\n")
+}
+
+@Test func suggestsCommitMessageForIncludedChanges() async throws {
+    let f = try await Fixture()
+    try f.write(f.repo, "a.txt", "changed\n")
+    try f.write(f.repo, "new.txt", "brand new\n")
+    try f.write(f.repo, "skip.txt", "left out\n")
+    let claude = try f.fakeTool("printf '%s' \"$2\" > \(f.root)/prompt.txt; echo \"$1 $3 [$4] $5\" > \(f.root)/args.txt; echo ' Change a '")
+    let message = try await Git.$claudeTool.withValue(claude) {
+        try await Git.suggestCommitMessage(f.repo, excluded: ["skip.txt"])
+    }
+    #expect(message == "Change a")
+    let prompt = f.read(f.root, "prompt.txt") ?? ""
+    #expect(prompt.contains("+changed") && prompt.contains("+brand new") && !prompt.contains("left out"))
+    #expect(f.read(f.root, "args.txt") == "-p --tools [] --no-session-persistence\n")
+    await #expect(throws: ShellError.self) {
+        try await Git.suggestCommitMessage(f.repo, excluded: ["a.txt", "new.txt", "skip.txt"])
+    }
 }
