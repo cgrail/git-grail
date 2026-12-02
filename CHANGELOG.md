@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Suggest Message asks the claude CLI for a commit message. You can change it before you commit.
 - A new feature branch can have a short description. The app makes the branch name from it, and the description becomes the title of the pull request.
 - When you merge a pull request, the app removes its worktree and local branch. It keeps them if they have work that is not in the pull request.
 - A clone gets a project folder with `sparse-checkout` for the repo, `main` for the main worktree and `worktrees` for the feature worktrees.

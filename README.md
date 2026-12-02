@@ -9,6 +9,7 @@ Fetch, push, clone and pull requests use the login that `git` and `gh` already h
 - macOS 14 or later
 - `git` 2.38 or later (the app uses `git merge-tree --write-tree`)
 - `gh` with `gh auth login` done, for clone and pull requests
+- The `claude` CLI, logged in, for **Suggest Message**
 - Visual Studio Code, for "Open in VS Code"
 
 ## Build and run
@@ -73,6 +74,7 @@ The app checks for conflicts with `git merge-tree`, in memory. It does not chang
 - Clear the checkbox of a file to leave it out of the commit.
 - The reset button of a file removes its changes.
 - To ignore an untracked file, right-click it and select **Add to .gitignore**. The app adds the exact path to the `.gitignore` at the worktree root.
+- **Suggest Message** sends the diff of the files in the commit to `claude -p`. The answer goes into the commit message box. Change it if you want, then commit.
 - **Undo All** removes all changes of the worktree. **Redo** brings back the last removed changes.
   Undo and reset save the changes with `git stash`, so Redo can always restore them.
 - **Push** runs `git push -u origin HEAD`.

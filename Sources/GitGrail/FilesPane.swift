@@ -6,6 +6,7 @@ struct FilesPane: View {
     @Environment(AppModel.self) private var model
     let wt: String
     @State private var message = ""
+    @State private var suggesting = false
 
     var body: some View {
         @Bindable var model = model
@@ -40,11 +41,24 @@ struct FilesPane: View {
             Divider()
             VStack(alignment: .trailing, spacing: 6) {
                 TextField("Commit message", text: $message, axis: .vertical).lineLimit(2...5)
-                Button("Commit \(included) of \(model.files.count) files") {
-                    Task { await model.commit(wt, message: message); message = "" }
+                HStack {
+                    Button {
+                        suggesting = true
+                        Task {
+                            if let text = await model.suggestCommitMessage(wt) { message = text }
+                            suggesting = false
+                        }
+                    } label: { Label("Suggest Message", systemImage: "sparkles") }
+                    .help("Ask the claude CLI for a commit message. You can change it before you commit.")
+                    .disabled(included == 0 || suggesting)
+                    if suggesting { ProgressView().controlSize(.small) }
+                    Spacer()
+                    Button("Commit \(included) of \(model.files.count) files") {
+                        Task { await model.commit(wt, message: message); message = "" }
+                    }
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .disabled(message.trimmingCharacters(in: .whitespaces).isEmpty || included == 0 || model.busy)
                 }
-                .keyboardShortcut(.return, modifiers: .command)
-                .disabled(message.trimmingCharacters(in: .whitespaces).isEmpty || included == 0 || model.busy)
             }
             .padding(8)
         }

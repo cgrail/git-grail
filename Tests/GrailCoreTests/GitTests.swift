@@ -306,3 +306,18 @@ struct Fixture {
     _ = try await Git.$ghTool.withValue(gh) { try await Git.createPullRequest(wt) }
     #expect(f.read(f.root, "gh.log") == "pr|create|--fill|--title|Fix the login|")
 }
+
+@Test func claudeSuggestsCommitMessageForIncludedFiles() async throws {
+    let f = try await Fixture()
+    let claude = f.root + "/claude"
+    try f.write(f.root, "claude", "#!/bin/sh\ncat > \(f.root)/claude.in\necho '  Add the new file  '\n")
+    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: claude)
+    try f.write(f.repo, "a.txt", "two\n")
+    try f.write(f.repo, "n.txt", "new\n")
+    try await Git.$claudeTool.withValue(claude) { () async throws in
+        #expect(try await Git.suggestCommitMessage(f.repo, excluded: ["a.txt"]) == "Add the new file")
+        await #expect(throws: ShellError.self) { try await Git.suggestCommitMessage(f.repo, excluded: ["a.txt", "n.txt"]) }
+    }
+    let input = f.read(f.root, "claude.in") ?? ""
+    #expect(input.contains("+new") && !input.contains("+two"))
+}

@@ -6,5 +6,5 @@ Todo
 - [ ] decide: also delete the remote branch after a merge, or leave it to the GitHub setting "Automatically delete head branches"
 - [ ] allow commenting in file preview on pr
 - [x] add creation of new feature branch with short description, fb creation and then also allow creating a pr of fb
-- [ ] integrate claude cli to generate git commit messages. show as suggestion and allow editing.
+- [x] integrate claude cli to generate git commit messages. show as suggestion and allow editing.
 - [ ] show all statuses of pr (failed builds, etc) in ui

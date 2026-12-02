@@ -63,6 +63,20 @@ extension AppModel {
         }
     }
 
+    /// Asks the claude CLI for a commit message for the files in the commit. Returns nil if it fails.
+    func suggestCommitMessage(_ wt: String) async -> String? {
+        let skip = excluded[wt] ?? []
+        let target = worktree(wt).map { "\($0.0.name) / \($0.1.name)" } ?? wt
+        do {
+            let text = try await Git.suggestCommitMessage(wt, excluded: skip)
+            record("Suggest commit message", target, ok: true, text)
+            return text
+        } catch {
+            fail("Suggest commit message", target, error)
+            return nil
+        }
+    }
+
     func resetFile(_ wt: String, _ file: FileChange) async {
         await perform("Reset file", on: wt) { try await Git.resetFile(wt, file: file); return file.path }
     }
