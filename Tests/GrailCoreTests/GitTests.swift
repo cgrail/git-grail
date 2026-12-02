@@ -70,13 +70,13 @@ struct Fixture {
     let f = try await Fixture()
     try await f.sh(["switch", "-q", "-c", "other-work"], f.repo)
     let wt = try await Git.ensureMainWorktree(repo: f.repo, main: "main")
-    #expect(wt.path == f.root + "/repo.worktrees/main")
+    #expect(wt.path == f.root + "/repo.worktrees/repo-main")
 }
 
 @Test func addsFeatureWorktreeForNewAndExistingBranch() async throws {
     let f = try await Fixture()
     let path = try await f.feature("feat/x")
-    #expect(path == f.root + "/repo.worktrees/feat-x")
+    #expect(path == f.root + "/repo.worktrees/repo-feat-x")
     try await f.sh(["branch", "old"], f.repo)
     _ = try await f.feature("old")
     #expect(try await Git.worktrees(repo: f.repo).compactMap(\.branch) == ["main", "feat/x", "old"])
@@ -91,8 +91,8 @@ struct Fixture {
     try await Git.makeHub(hub)
     let main = try await Git.ensureMainWorktree(repo: hub, main: "main")
     let feature = try await Git.addWorktree(repo: hub, branch: "feat/x", main: "main")
-    #expect(main.path == f.root + "/proj/main")
-    #expect(feature == f.root + "/proj/worktrees/feat-x")
+    #expect(main.path == f.root + "/proj/proj-main")
+    #expect(feature == f.root + "/proj/worktrees/proj-feat-x")
     #expect(f.read(hub, "a.txt") == nil)
     #expect(f.read(main.path, "a.txt") == "one\n" && f.read(feature, "a.txt") == "one\n")
     #expect(try await Git.worktrees(repo: hub).map(\.path) == [main.path, feature])

@@ -43,11 +43,12 @@ Run the tests and see the coverage of each core file:
   | Folder | Content |
   |--------|---------|
   | `git-grail/sparse-checkout` | The repo. Its sparse checkout has no files, so you do not work here. |
-  | `git-grail/main` | The main worktree |
-  | `git-grail/worktrees/<branch>` | The feature worktrees |
+  | `git-grail/git-grail-main` | The main worktree |
+  | `git-grail/worktrees/git-grail-<branch>` | The feature worktrees |
 
+- A worktree folder starts with the repo name, so an editor window shows the repo. The sidebar shows only the branch.
 - An added repo keeps its folder. Its worktrees go next to it in `<repo>.worktrees`.
-- One worktree always has the main branch. If no worktree has it, the app creates it: `main` in the project folder of a clone, or `<repo>.worktrees/main` for an added repo.
+- One worktree always has the main branch. If no worktree has it, the app creates it: `git-grail-main` in the project folder of a clone, or `<repo>.worktrees/<repo>-main` for an added repo.
 - **New Worktree** creates a feature branch from `origin/main` in the worktrees folder.
   Type a short description, for example `Fix the login timeout`. The app makes the branch name `feature/fix-the-login-timeout` from it. You can change the name.
 

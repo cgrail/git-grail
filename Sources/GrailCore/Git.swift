@@ -35,8 +35,8 @@ public enum Git {
     // MARK: Layout
 
     /// The repo folder of a clone. A clone uses this layout:
-    /// `<project>/sparse-checkout` holds the repo with no files, `<project>/main` is the main worktree,
-    /// and `<project>/worktrees/<branch>` are the feature worktrees.
+    /// `<project>/sparse-checkout` holds the repo with no files, `<project>/<project>-main` is the main worktree,
+    /// and `<project>/worktrees/<project>-<branch>` are the feature worktrees.
     static let hub = "sparse-checkout"
 
     /// True when `repo` is the hub of a clone. An added repo keeps the old layout with `<repo>.worktrees` next to it.
@@ -46,6 +46,12 @@ public enum Git {
     public static func projectName(repo: String) -> String {
         let url = URL(fileURLWithPath: repo)
         return (isHub(repo) ? url.deletingLastPathComponent() : url).lastPathComponent
+    }
+
+    /// The folder name of a worktree: the project name and the branch, for example `git-grail-main`.
+    /// So the name shows the repo, for example in the title of an editor window.
+    static func folderName(repo: String, branch: String) -> String {
+        projectName(repo: repo) + "-" + branch.replacingOccurrences(of: "/", with: "-")
     }
 
     /// The folder that holds the feature worktrees.
@@ -72,8 +78,8 @@ public enum Git {
     @discardableResult
     public static func ensureMainWorktree(repo: String, main: String) async throws -> Worktree {
         if let wt = try await worktrees(repo: repo).first(where: { $0.branch == main }) { return wt }
-        let path = isHub(repo) ? URL(fileURLWithPath: repo).deletingLastPathComponent().appendingPathComponent("main").path
-                               : worktreeFolder(repo: repo) + "/" + main
+        let folder = isHub(repo) ? URL(fileURLWithPath: repo).deletingLastPathComponent().path : worktreeFolder(repo: repo)
+        let path = folder + "/" + folderName(repo: repo, branch: main)
         try await worktreeAdd([path, main], path: path, repo: repo)
         return try await worktrees(repo: repo).first { $0.branch == main }!
     }
@@ -81,7 +87,7 @@ public enum Git {
     /// Adds a feature worktree. A new branch starts at `origin/<main>`.
     /// Git keeps the description in `branch.<branch>.description`. It becomes the title of the pull request.
     public static func addWorktree(repo: String, branch: String, main: String, description: String = "") async throws -> String {
-        let path = worktreeFolder(repo: repo) + "/" + branch.replacingOccurrences(of: "/", with: "-")
+        let path = worktreeFolder(repo: repo) + "/" + folderName(repo: repo, branch: branch)
         let exists = (try? await git(["rev-parse", "--verify", "-q", "refs/heads/\(branch)"], repo)) != nil
         let args = exists ? [path, branch] : ["--no-track", "-b", branch, path, "origin/\(main)"]
         try await worktreeAdd(args, path: path, repo: repo)

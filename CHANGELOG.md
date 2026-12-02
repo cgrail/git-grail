@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A new worktree folder starts with the repo name, for example `git-grail-main`. The sidebar still shows only the branch.
 - The About panel shows the version, the build number and the commit of the app.
 - The diff of a pull request shows the review comments below their lines.
 - Clone from GitHub also lists the repos you contributed to. The repo with your newest change is at the top.
@@ -12,7 +13,7 @@
 - Suggest Message asks the claude CLI for a commit message. You can change it before you commit.
 - A new feature branch can have a short description. The app makes the branch name from it, and the description becomes the title of the pull request.
 - When you merge a pull request, the app removes its worktree and local branch. It keeps them if they have work that is not in the pull request.
-- A clone gets a project folder with `sparse-checkout` for the repo, `main` for the main worktree and `worktrees` for the feature worktrees.
+- A clone gets a project folder with `sparse-checkout` for the repo, `<repo>-main` for the main worktree and `worktrees` for the feature worktrees.
 - A feature worktree shows its pull request in a pane on the right. You can create it, read its page, comment on it and merge it.
 - Git Grail runs on Macs with Apple silicon and on Intel Macs.
 - Clone from GitHub lists your repos from `gh`. You can search the list.
