@@ -19,7 +19,8 @@ open dist/GitGrail.app
 ```
 
 To install the app, copy `dist/GitGrail.app` to `/Applications`.
-The build needs only the Xcode Command Line Tools. For development, `swift run GitGrail` also starts the app.
+The build needs Xcode. If `xcode-select -p` shows the Command Line Tools, run `sudo xcode-select -s /Applications/Xcode.app`.
+For development, open the package in Xcode with `xed .`, or start the app with `swift run GitGrail`.
 
 Run the tests and see the coverage of each core file:
 

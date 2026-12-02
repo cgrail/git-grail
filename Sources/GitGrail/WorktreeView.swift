@@ -5,7 +5,7 @@ import SwiftUI
 struct WorktreeView: View {
     @Environment(AppModel.self) private var model
     let wt: String
-    @ViewState private var confirmRemove = false
+    @State private var confirmRemove = false
 
     var body: some View {
         if let (p, w) = model.worktree(wt) {

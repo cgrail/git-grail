@@ -29,7 +29,7 @@ struct AheadBehind: View {
 struct SidebarView: View {
     @Environment(AppModel.self) private var model
     @Binding var newWorktreeFor: String?
-    @ViewState private var collapsed: Set<String> = []
+    @State private var collapsed: Set<String> = []
 
     var body: some View {
         @Bindable var model = model

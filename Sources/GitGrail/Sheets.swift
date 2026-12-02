@@ -27,7 +27,7 @@ struct NewWorktreeSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let project: String
-    @ViewState private var branch = ""
+    @State private var branch = ""
 
     var body: some View {
         Form {
@@ -56,12 +56,12 @@ struct NewWorktreeSheet: View {
 struct CloneSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @ViewState private var repo = ""
-    @ViewState private var parent = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Developer").path
-    @ViewState private var repos: [RemoteRepo] = []
-    @ViewState private var loadError: String?
-    @ViewState private var loading = true
-    @ViewState private var search = ""
+    @State private var repo = ""
+    @State private var parent = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Developer").path
+    @State private var repos: [RemoteRepo] = []
+    @State private var loadError: String?
+    @State private var loading = true
+    @State private var search = ""
 
     private var filtered: [RemoteRepo] {
         search.isEmpty ? repos : repos.filter {
