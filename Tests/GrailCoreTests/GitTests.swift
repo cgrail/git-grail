@@ -296,3 +296,13 @@ struct Fixture {
     #expect(try await Git.worktrees(repo: f.repo).compactMap(\.branch) == ["main"])
     #expect(try await Shell.exec("git", ["rev-parse", "--verify", "-q", "refs/heads/feat/x"], in: f.repo).code != 0)
 }
+
+@Test func branchDescriptionIsThePullRequestTitle() async throws {
+    let f = try await Fixture()
+    let wt = try await Git.addWorktree(repo: f.repo, branch: "feature/fix-login", main: "main", description: "Fix the login")
+    let gh = f.root + "/gh"
+    try f.write(f.root, "gh", "#!/bin/sh\nprintf '%s|' \"$@\" > \(f.root)/gh.log\n")
+    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: gh)
+    _ = try await Git.$ghTool.withValue(gh) { try await Git.createPullRequest(wt) }
+    #expect(f.read(f.root, "gh.log") == "pr|create|--fill|--title|Fix the login|")
+}

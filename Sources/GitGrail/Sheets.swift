@@ -27,13 +27,16 @@ struct NewWorktreeSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let project: String
+    @State private var description = ""
     @State private var branch = ""
 
     var body: some View {
         Form {
             Text("New worktree for \(model.project(project)?.name ?? project)").font(.headline)
-            TextField("Branch", text: $branch, prompt: Text("feature/my-change"))
-            Text("A new branch starts at origin/\(model.project(project)?.main ?? "main"). An existing branch is checked out.")
+            TextField("Description", text: $description, prompt: Text("Fix the login timeout"))
+                .onChange(of: description) { branch = Parse.branchName(description) }
+            TextField("Branch", text: $branch, prompt: Text("feature/fix-the-login-timeout"))
+            Text("A new branch starts at origin/\(model.project(project)?.main ?? "main"). An existing branch is checked out. The description becomes the title of the pull request.")
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding()
@@ -43,8 +46,9 @@ struct NewWorktreeSheet: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Create") {
                     let name = branch.trimmingCharacters(in: .whitespaces)
+                    let text = description.trimmingCharacters(in: .whitespaces)
                     dismiss()
-                    Task { await model.addWorktree(project: project, branch: name) }
+                    Task { await model.addWorktree(project: project, branch: name, description: text) }
                 }
                 .disabled(branch.trimmingCharacters(in: .whitespaces).isEmpty)
             }

@@ -47,6 +47,7 @@ Run the tests and see the coverage of each core file:
 - An added repo keeps its folder. Its worktrees go next to it in `<repo>.worktrees`.
 - One worktree always has the main branch. If no worktree has it, the app creates it: `main` in the project folder of a clone, or `<repo>.worktrees/main` for an added repo.
 - **New Worktree** creates a feature branch from `origin/main` in the worktrees folder.
+  Type a short description, for example `Fix the login timeout`. The app makes the branch name `feature/fix-the-login-timeout` from it. You can change the name.
 
 ### Sync
 
@@ -80,6 +81,7 @@ The app checks for conflicts with `git merge-tree`, in memory. It does not chang
 
 - The pull request pane is on the right of a feature worktree. **Pull Request** in the toolbar shows or hides it.
 - If the branch has no pull request, **Create Pull Request** pushes and runs `gh pr create --fill`.
+  If the branch has a description, the description is the title of the pull request.
 - The pane shows the pull request page from GitHub. Log in to GitHub in the pane one time. The login stays.
 - The safari button opens the page in your browser.
 - Type in the comment box and select **Comment** to add a comment with `gh pr comment`.

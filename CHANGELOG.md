@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A new feature branch can have a short description. The app makes the branch name from it, and the description becomes the title of the pull request.
 - When you merge a pull request, the app removes its worktree and local branch. It keeps them if they have work that is not in the pull request.
 - A clone gets a project folder with `sparse-checkout` for the repo, `main` for the main worktree and `worktrees` for the feature worktrees.
 - A feature worktree shows its pull request in a pane on the right. You can create it, read its page, comment on it and merge it.

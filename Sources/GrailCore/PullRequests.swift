@@ -20,8 +20,13 @@ extension Git {
     }
 
     /// Opens a pull request for the current branch with gh and returns its URL.
+    /// The title is the branch description if the branch has one, else the commits give it.
     public static func createPullRequest(_ wt: String) async throws -> String {
-        try await gh(["pr", "create", "--fill"], wt).trimmingCharacters(in: .whitespacesAndNewlines)
+        let branch = try await currentBranch(wt)
+        let description = try await Shell.exec("git", ["config", "--get", "branch.\(branch).description"], in: wt).out
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let title = description.isEmpty ? [] : ["--title", description]
+        return try await gh(["pr", "create", "--fill"] + title, wt).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     public static func comment(_ wt: String, _ text: String) async throws {
@@ -40,7 +45,7 @@ extension Git {
         guard let pr = try await pullRequest(wt), pr.isMerged else {
             throw ShellError(command: "remove merged", code: 1, output: "The pull request is not merged.")
         }
-        let branch = try await git(["branch", "--show-current"], wt).trimmingCharacters(in: .whitespacesAndNewlines)
+        let branch = try await currentBranch(wt)
         // A squash merge leaves the commits out of main, so compare with the pull request, not with main.
         guard try await Shell.exec("git", ["merge-base", "--is-ancestor", "HEAD", pr.headRefOid], in: wt).code == 0 else {
             throw ShellError(command: "remove merged", code: 1, output: "The branch \(branch) has commits that are not in the pull request.")

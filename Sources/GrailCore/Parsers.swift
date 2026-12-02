@@ -58,6 +58,13 @@ public enum Parse {
         try JSONDecoder().decode(PullRequest.self, from: Data(text.utf8))
     }
 
+    /// Makes a feature branch name from a short description: "Fix the login!" becomes "feature/fix-the-login".
+    public static func branchName(_ description: String) -> String {
+        let ascii = description.applyingTransform(StringTransform("Any-Latin; Latin-ASCII"), reverse: false) ?? description
+        let words = ascii.lowercased().split { !($0.isASCII && ($0.isLetter || $0.isNumber)) }
+        return words.isEmpty ? "" : "feature/" + words.joined(separator: "-")
+    }
+
     /// Makes a .gitignore line that matches only this exact path from the worktree root.
     public static func ignoreLine(_ path: String) -> String {
         var line = ""

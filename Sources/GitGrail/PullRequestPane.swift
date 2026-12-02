@@ -28,7 +28,7 @@ struct PullRequestPane: View {
                 .multilineTextAlignment(.center)
                 .textSelection(.enabled)
             Button("Create Pull Request") { Task { await model.createPullRequest(wt) } }
-                .help(canCreate ? "Push and create a pull request with gh" : "Commit a change first")
+                .help(canCreate ? "Push and create a pull request with gh. The branch description is the title." : "Commit a change first")
                 .disabled(!canCreate || model.busy)
         }
         .padding()

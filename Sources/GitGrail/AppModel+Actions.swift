@@ -79,12 +79,12 @@ extension AppModel {
         await perform("Redo changes", on: wt) { try await Git.redo(wt); return nil }
     }
 
-    func addWorktree(project path: String, branch: String) async {
+    func addWorktree(project path: String, branch: String, description: String) async {
         guard let p = project(path) else { return }
         busy = true
         defer { busy = false }
         do {
-            let wt = try await Git.addWorktree(repo: path, branch: branch, main: p.main)
+            let wt = try await Git.addWorktree(repo: path, branch: branch, main: p.main, description: description)
             record("Create worktree", "\(p.name) / \(branch)", ok: true, wt)
             await refresh(path)
             selection = .worktree(wt)

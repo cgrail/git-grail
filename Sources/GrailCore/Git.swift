@@ -79,11 +79,13 @@ public enum Git {
     }
 
     /// Adds a feature worktree. A new branch starts at `origin/<main>`.
-    public static func addWorktree(repo: String, branch: String, main: String) async throws -> String {
+    /// Git keeps the description in `branch.<branch>.description`. It becomes the title of the pull request.
+    public static func addWorktree(repo: String, branch: String, main: String, description: String = "") async throws -> String {
         let path = worktreeFolder(repo: repo) + "/" + branch.replacingOccurrences(of: "/", with: "-")
         let exists = (try? await git(["rev-parse", "--verify", "-q", "refs/heads/\(branch)"], repo)) != nil
         let args = exists ? [path, branch] : ["--no-track", "-b", branch, path, "origin/\(main)"]
         try await worktreeAdd(args, path: path, repo: repo)
+        if !description.isEmpty { try await git(["config", "branch.\(branch).description", description], repo) }
         return path
     }
 
@@ -113,6 +115,11 @@ public enum Git {
     }
 
     // MARK: Worktree status
+
+    /// The branch of the worktree, or "" when HEAD is detached.
+    static func currentBranch(_ wt: String) async throws -> String {
+        try await git(["branch", "--show-current"], wt).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 
     public static func changes(_ wt: String) async throws -> [FileChange] {
         Parse.status(try await git(["status", "--porcelain=v1", "-z", "--untracked-files=all"], wt))

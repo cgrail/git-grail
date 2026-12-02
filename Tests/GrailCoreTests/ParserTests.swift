@@ -82,6 +82,12 @@ import Testing
     #expect(Parse.ignoreLine("#a*[b]?!\\ ") == "/\\#a\\*\\[b]\\?\\!\\\\\\ ")
 }
 
+@Test func makesBranchNameFromDescription() {
+    #expect(Parse.branchName("  Fix the Login-Timeout! (v2) ") == "feature/fix-the-login-timeout-v2")
+    #expect(Parse.branchName("Größe ändern") == "feature/grosse-andern")
+    #expect(Parse.branchName("!?") == "")
+}
+
 @Test func parsesPullRequest() throws {
     let pr = try Parse.pullRequest(#"{"number":7,"state":"OPEN","title":"Add x","updatedAt":"2026-12-02T10:00:00Z","url":"https://github.com/a/b/pull/7","headRefOid":"abc"}"#)
     #expect(pr.number == 7 && pr.title == "Add x" && pr.isOpen && !pr.isMerged && pr.headRefOid == "abc")
