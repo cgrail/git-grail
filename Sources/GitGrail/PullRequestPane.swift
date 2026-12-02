@@ -57,6 +57,7 @@ struct PullRequestPane: View {
                 }
             }
             .padding(8)
+            PullRequestStatus(pr: pr).padding(.horizontal, 8).padding(.bottom, 8)
             Divider()
             WebPageView(url: pr.url, version: pr.updatedAt)
             Divider()

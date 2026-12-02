@@ -84,6 +84,8 @@ The app checks for conflicts with `git merge-tree`, in memory. It does not chang
 - The pull request pane is on the right of a feature worktree. **Pull Request** in the toolbar shows or hides it.
 - If the branch has no pull request, **Create Pull Request** pushes and runs `gh pr create --fill`.
   If the branch has a description, the description is the title of the pull request.
+- Under the title, the pane shows the state of the pull request: draft, review, conflicts with main, and the checks.
+  Open the check summary to see each check, for example a build. Select a check to open its page in your browser.
 - The pane shows the pull request page from GitHub. Log in to GitHub in the pane one time. The login stays.
 - The safari button opens the page in your browser.
 - Type in the comment box and select **Comment** to add a comment with `gh pr comment`.

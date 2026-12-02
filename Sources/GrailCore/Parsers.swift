@@ -53,7 +53,7 @@ public enum Parse {
         try JSONDecoder().decode([RemoteRepo].self, from: Data(text.utf8))
     }
 
-    /// Parses `gh pr view --json number,title,state,url,updatedAt,headRefOid`.
+    /// Parses `gh pr view --json` with the fields of `PullRequest`.
     public static func pullRequest(_ text: String) throws -> PullRequest {
         try JSONDecoder().decode(PullRequest.self, from: Data(text.utf8))
     }

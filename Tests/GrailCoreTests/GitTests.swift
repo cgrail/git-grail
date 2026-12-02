@@ -258,7 +258,7 @@ struct Fixture {
         try await Git.merge(f.repo, method: .squash)
     }
     #expect(f.read(f.root, "gh.log") == """
-        pr view --json number,title,state,url,updatedAt,headRefOid
+        pr view --json number,title,state,url,updatedAt,headRefOid,isDraft,reviewDecision,mergeable,statusCheckRollup
         pr create --fill
         pr comment --body looks good
         pr merge --squash
@@ -274,7 +274,7 @@ struct Fixture {
     try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: gh)
     func pr(_ state: String) async throws {  // the pull request has the commits up to the current HEAD
         let head = try await Shell.run("git", ["rev-parse", "HEAD"], in: wt).trimmingCharacters(in: .whitespacesAndNewlines)
-        try f.write(f.root, "pr.json", #"{"number":1,"title":"t","url":"https://x/1","updatedAt":"u","state":"\#(state)","headRefOid":"\#(head)"}"#)
+        try f.write(f.root, "pr.json", #"{"number":1,"title":"t","url":"https://x/1","updatedAt":"u","state":"\#(state)","headRefOid":"\#(head)",\#(PullRequestJSON.rest)}"#)
     }
     func refuses() async throws {
         await #expect(throws: ShellError.self) { try await Git.removeMerged(repo: f.repo, wt: wt) }

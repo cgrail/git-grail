@@ -34,7 +34,7 @@ public struct RemoteRepo: Decodable, Hashable, Sendable, Identifiable {
     public var id: String { nameWithOwner }
 }
 
-/// A pull request, as `gh pr view --json number,title,state,url,updatedAt,headRefOid` gives it.
+/// A pull request, as `gh pr view --json` gives it.
 public struct PullRequest: Decodable, Hashable, Sendable {
     public let number: Int
     public let title: String
@@ -42,8 +42,48 @@ public struct PullRequest: Decodable, Hashable, Sendable {
     public let url: URL
     public let updatedAt: String
     public let headRefOid: String  // the last commit of the pull request
+    public let isDraft: Bool
+    public let reviewDecision: String  // APPROVED, CHANGES_REQUESTED, REVIEW_REQUIRED, or "" if no review is needed
+    public let mergeable: String  // MERGEABLE, CONFLICTING or UNKNOWN
+    public let statusCheckRollup: [Check]
     public var isOpen: Bool { state == "OPEN" }
     public var isMerged: Bool { state == "MERGED" }
+
+    /// The worst result of all checks, or nil if the pull request has no checks.
+    public var checkResult: CheckResult? {
+        let results = statusCheckRollup.map(\.result)
+        return [CheckResult.failed, .pending, .passed, .skipped].first(where: results.contains)
+    }
+}
+
+public enum CheckResult: Sendable {
+    case passed, failed, pending, skipped
+}
+
+/// One check of a pull request, for example a build.
+/// GitHub Actions give a check run with `name`, `status` and `conclusion`.
+/// Other services give a status with `context` and `state`.
+public struct Check: Decodable, Hashable, Sendable {
+    public let name: String?
+    public let workflowName: String?
+    public let status: String?  // QUEUED, IN_PROGRESS or COMPLETED
+    public let conclusion: String?  // SUCCESS, FAILURE, CANCELLED, SKIPPED and more
+    public let detailsUrl: String?
+    public let context: String?
+    public let state: String?  // SUCCESS, FAILURE, ERROR, PENDING or EXPECTED
+    public let targetUrl: String?
+
+    public var title: String {
+        [workflowName, name ?? context].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " / ")
+    }
+
+    public var url: URL? { (detailsUrl ?? targetUrl).flatMap(URL.init(string:)) }
+
+    public var result: CheckResult {
+        if let state { return ["SUCCESS": .passed, "PENDING": .pending, "EXPECTED": .pending][state] ?? .failed }
+        guard status == "COMPLETED" else { return .pending }
+        return ["SUCCESS": .passed, "NEUTRAL": .skipped, "SKIPPED": .skipped][conclusion ?? ""] ?? .failed
+    }
 }
 
 /// How GitHub merges a pull request. The raw value is the gh flag.

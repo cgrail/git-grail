@@ -10,10 +10,12 @@ extension Git {
         try await Shell.run(ghTool, args, in: wt)
     }
 
+    static let pullRequestFields = "number,title,state,url,updatedAt,headRefOid,isDraft,reviewDecision,mergeable,statusCheckRollup"
+
     /// The pull request of the worktree's branch, or nil if the branch has none.
     public static func pullRequest(_ wt: String) async throws -> PullRequest? {
         do {
-            return try Parse.pullRequest(try await gh(["pr", "view", "--json", "number,title,state,url,updatedAt,headRefOid"], wt))
+            return try Parse.pullRequest(try await gh(["pr", "view", "--json", pullRequestFields], wt))
         } catch let e as ShellError where e.output.contains("no pull requests found") {
             return nil
         }

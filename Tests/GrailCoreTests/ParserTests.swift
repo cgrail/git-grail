@@ -89,7 +89,28 @@ import Testing
 }
 
 @Test func parsesPullRequest() throws {
-    let pr = try Parse.pullRequest(#"{"number":7,"state":"OPEN","title":"Add x","updatedAt":"2026-12-02T10:00:00Z","url":"https://github.com/a/b/pull/7","headRefOid":"abc"}"#)
+    let pr = try Parse.pullRequest(#"{"number":7,"state":"OPEN","title":"Add x","updatedAt":"2026-12-02T10:00:00Z","url":"https://github.com/a/b/pull/7","headRefOid":"abc",\#(PullRequestJSON.rest)}"#)
     #expect(pr.number == 7 && pr.title == "Add x" && pr.isOpen && !pr.isMerged && pr.headRefOid == "abc")
-    #expect(pr.url.absoluteString == "https://github.com/a/b/pull/7")
+    #expect(pr.url.absoluteString == "https://github.com/a/b/pull/7" && pr.checkResult == nil)
+}
+
+/// The fields of a pull request that most tests do not need.
+enum PullRequestJSON {
+    static let rest = #""isDraft":false,"reviewDecision":"","mergeable":"MERGEABLE","statusCheckRollup":[]"#
+}
+
+@Test func parsesChecksOfPullRequest() throws {
+    let checks = #"""
+        [{"__typename":"CheckRun","name":"build","workflowName":"CI","status":"COMPLETED","conclusion":"FAILURE","detailsUrl":"https://x/1"},
+         {"__typename":"CheckRun","name":"lint","workflowName":"","status":"IN_PROGRESS","conclusion":"","detailsUrl":"https://x/2"},
+         {"__typename":"CheckRun","name":"docs","status":"COMPLETED","conclusion":"SKIPPED","detailsUrl":""},
+         {"__typename":"StatusContext","context":"ci/other","state":"SUCCESS","targetUrl":"https://x/3"},
+         {"__typename":"StatusContext","context":"ci/deploy","state":"ERROR","targetUrl":"https://x/4"}]
+        """#
+    let pr = try Parse.pullRequest(#"{"number":7,"state":"OPEN","title":"x","updatedAt":"u","url":"https://x","headRefOid":"abc","isDraft":true,"reviewDecision":"APPROVED","mergeable":"CONFLICTING","statusCheckRollup":\#(checks)}"#)
+    let c = pr.statusCheckRollup
+    #expect(c.map(\.title) == ["CI / build", "lint", "docs", "ci/other", "ci/deploy"])
+    #expect(c.map(\.result) == [.failed, .pending, .skipped, .passed, .failed])
+    #expect(c.map(\.url?.absoluteString) == ["https://x/1", "https://x/2", nil, "https://x/3", "https://x/4"])
+    #expect(pr.checkResult == .failed && pr.isDraft && pr.reviewDecision == "APPROVED" && pr.mergeable == "CONFLICTING")
 }
