@@ -35,7 +35,7 @@ Run the tests and see the coverage of each core file:
 ### Projects and worktrees
 
 - Add an existing repo with **+ → Add Existing Repo…**.
-- To clone, select **+ → Clone from GitHub…**. The sheet lists your repos with `gh repo list`. Search the list, or type any `owner/name`. To use another GitHub server, type its host in **Server**, for example `github.example.com`. First log in with `gh auth login --hostname <server>`.
+- To clone, select **+ → Clone from GitHub…**. The sheet lists your repos with `gh repo list`. Search the list, or type any `owner/name`. **Server** lists the GitHub servers that `gh auth status` shows a login for. Select a server, or type its host, for example `github.example.com`. To add a server, log in with `gh auth login --hostname <server>`.
 - The sidebar shows a tree: project → worktrees. Each row has a status icon, the number of changed files, and ↑ahead ↓behind.
 - A clone gets its own project folder, for example `~/Developer/git-grail`:
 

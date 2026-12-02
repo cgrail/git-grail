@@ -114,6 +114,11 @@ public enum Git {
         return try Parse.repos(out)
     }
 
+    /// The GitHub servers that gh has a login for, for example "github.com".
+    public static func servers() async throws -> [String] {
+        try Parse.servers(try await Shell.run(ghTool, ["auth", "status", "--json", "hosts"], in: "/"))
+    }
+
     // MARK: Worktree status
 
     /// The branch of the worktree, or "" when HEAD is detached.

@@ -1,6 +1,6 @@
 Todo
 
-- [ ] to clone a repo. offer the logged in github instances from gh auth status in a combo box
+- [x] to clone a repo. offer the logged in github instances from gh auth status in a combo box
 - [ ] offer to clone repos with the latest change from my side or a repo which i've created recently. do not sort repos alphabetically, use last change or created date and list newest on the top. do not only list repos which i own, but also repos i've contributed to.
 - [ ] show the existing review comments in the pull request diff
 - [ ] show version in about dialog

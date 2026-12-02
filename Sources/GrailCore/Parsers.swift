@@ -53,6 +53,13 @@ public enum Parse {
         try JSONDecoder().decode([RemoteRepo].self, from: Data(text.utf8))
     }
 
+    /// Parses `gh auth status --json hosts` into the GitHub servers that gh has a login for, sorted by name.
+    public static func servers(_ text: String) throws -> [String] {
+        struct Login: Decodable {}
+        struct Status: Decodable { let hosts: [String: [Login]] }
+        return try JSONDecoder().decode(Status.self, from: Data(text.utf8)).hosts.keys.sorted()
+    }
+
     /// Parses `gh pr view --json` with the fields of `PullRequest`.
     public static func pullRequest(_ text: String) throws -> PullRequest {
         try JSONDecoder().decode(PullRequest.self, from: Data(text.utf8))

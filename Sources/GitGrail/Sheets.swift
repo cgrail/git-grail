@@ -63,9 +63,11 @@ struct CloneSheet: View {
     @AppStorage("githubHost") private var host = "github.com"
     @State private var repo = ""
     @State private var parent = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Developer").path
+    @State private var servers: [String] = []
     @State private var repos: [RemoteRepo] = []
     @State private var loadError: String?
     @State private var loading = true
+    @State private var loadingServer = ""
     @State private var search = ""
 
     private var filtered: [RemoteRepo] {
@@ -77,8 +79,7 @@ struct CloneSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Clone from GitHub").font(.headline)
-            TextField("Server", text: $host, prompt: Text("github.com"))
-                .onSubmit { Task { await loadRepos() } }
+            ComboBox(items: servers, text: $host, prompt: "github.com") { Task { await loadRepos() } }
             TextField("Search", text: $search, prompt: Text("Search your repos"))
             List(filtered, selection: Binding { repo } set: { repo = $0 ?? "" }) { r in
                 VStack(alignment: .leading, spacing: 2) {
@@ -106,12 +107,13 @@ struct CloneSheet: View {
                     if panel.runModal() == .OK, let url = panel.url { parent = url.path }
                 }
             }
-            Text("gh uses its own login. To use another server, log in with `gh auth login --hostname <server>`. The clone goes to <folder>/<name>. It has the folders sparse-checkout for the repo, main and worktrees.")
+            Text("The server list shows the servers that gh has a login for. To add a server, log in with `gh auth login --hostname <server>`. The clone goes to <folder>/<name>. It has the folders sparse-checkout for the repo, main and worktrees.")
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding()
         .frame(width: 520, height: 540)
         .task { await loadRepos() }
+        .task { await loadServers() }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
@@ -127,9 +129,22 @@ struct CloneSheet: View {
 
     private var serverHost: String { host.trimmingCharacters(in: .whitespaces) }
 
+    /// Loads the servers that gh has a login for. If gh has no login for the last server, the sheet uses the first one.
+    private func loadServers() async {
+        servers = (try? await Git.servers()) ?? []
+        if let first = servers.first, !servers.contains(serverHost) {
+            host = first
+            await loadRepos()
+        }
+    }
+
     private func loadRepos() async {
-        (loading, loadError, repos) = (true, nil, [])
-        do { repos = try await Git.listRepos(host: serverHost) } catch { loadError = "Cannot list your repos on \(serverHost) with gh.\n\(error)" }
-        loading = false
+        let server = serverHost
+        guard !(loading && loadingServer == server) else { return }  // one click on the list can send the action and close the list
+        (loading, loadingServer, loadError, repos) = (true, server, nil, [])
+        var list: [RemoteRepo] = [], failure: String?
+        do { list = try await Git.listRepos(host: server) } catch { failure = "Cannot list your repos on \(server) with gh.\n\(error)" }
+        guard loadingServer == server else { return }  // the user selected another server in the meantime
+        (repos, loadError, loading) = (list, failure, false)
     }
 }
