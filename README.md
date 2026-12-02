@@ -65,7 +65,7 @@ If the main worktree has changes, the app does not reset it and shows a warning 
 | Yellow triangle | The branch is behind `origin/main`, and a rebase has no conflicts |
 | Red octagon | A rebase on `origin/main` has conflicts |
 
-The app checks for conflicts with `git merge-tree`, in memory. It does not change your worktree.
+The app checks for conflicts with `git merge-tree`. It does not change your worktree or your branches.
 **Rebase on main** runs `git rebase --autostash origin/main`. If the rebase stops on a conflict, the app aborts it, so your branch stays as it was.
 
 ### Files, diff and commit

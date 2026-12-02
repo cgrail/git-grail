@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The conflict check works with git 2.38 and later. Before, it needed git 2.44.
 - The worktree page can show the files of the pull request. You can comment on a line of a file, and the comment goes to GitHub.
 - The pull request pane shows the checks, for example failed builds, and the review state. It also shows a draft and conflicts with main.
 - Suggest Message asks the claude CLI for a commit message. You can change it before you commit.

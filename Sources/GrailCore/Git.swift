@@ -138,8 +138,9 @@ public enum Git {
             s.changedFiles = try await files.count
             s.redoCount = try await redo.count
             if s.ahead > 0 && s.behind > 0 {
-                // merge-tree checks the merge in memory: exit 1 means a conflict, the worktree stays as it is.
-                let r = try await Shell.exec("git", ["merge-tree", "--write-tree", "--quiet", "HEAD", base], in: wt)
+                // merge-tree merges without the worktree: exit 1 means a conflict, the worktree stays as it is.
+                // No --quiet: it needs git 2.44, and the app supports git 2.38 and later.
+                let r = try await Shell.exec("git", ["merge-tree", "--write-tree", "HEAD", base], in: wt)
                 s.conflict = r.code == 1
             }
         } catch {
