@@ -96,6 +96,14 @@ public enum Parse {
         return p == "/dev/null" ? nil : String(p.dropFirst(2))
     }
 
+    /// Makes a feature branch name from a short description: "Add login button" becomes "feature/add-login-button".
+    public static func branchName(_ description: String) -> String {
+        let words = description.lowercased().split { !($0.isLetter || $0.isNumber) }
+        var name = ""
+        for w in words where name.count + w.count < 50 { name += (name.isEmpty ? "" : "-") + w }
+        return name.isEmpty ? "" : "feature/" + name
+    }
+
     /// Makes a .gitignore line that matches only this exact path from the worktree root.
     public static func ignoreLine(_ path: String) -> String {
         var line = ""

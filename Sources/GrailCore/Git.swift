@@ -79,11 +79,13 @@ public enum Git {
     }
 
     /// Adds a feature worktree. A new branch starts at `origin/<main>`.
-    public static func addWorktree(repo: String, branch: String, main: String) async throws -> String {
+    /// A `description` goes to the branch description in git. The pull request gets it as its title.
+    public static func addWorktree(repo: String, branch: String, main: String, description: String = "") async throws -> String {
         let path = worktreeFolder(repo: repo) + "/" + branch.replacingOccurrences(of: "/", with: "-")
         let exists = (try? await git(["rev-parse", "--verify", "-q", "refs/heads/\(branch)"], repo)) != nil
         let args = exists ? [path, branch] : ["--no-track", "-b", branch, path, "origin/\(main)"]
         try await worktreeAdd(args, path: path, repo: repo)
+        if !description.isEmpty { try await git(["config", "branch.\(branch).description", description], repo) }
         return path
     }
 

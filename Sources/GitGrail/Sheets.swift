@@ -27,13 +27,21 @@ struct NewWorktreeSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let project: String
+    @State private var summary = ""
     @State private var branch = ""
+
+    /// The typed branch name, else the name made from the description.
+    private var name: String {
+        let typed = branch.trimmingCharacters(in: .whitespaces)
+        return typed.isEmpty ? Parse.branchName(summary) : typed
+    }
 
     var body: some View {
         Form {
             Text("New worktree for \(model.project(project)?.name ?? project)").font(.headline)
-            TextField("Branch", text: $branch, prompt: Text("feature/my-change"))
-            Text("A new branch starts at origin/\(model.project(project)?.main ?? "main"). An existing branch is checked out.")
+            TextField("Description", text: $summary, prompt: Text("Add a login button"))
+            TextField("Branch", text: $branch, prompt: Text(Parse.branchName(summary).isEmpty ? "feature/my-change" : Parse.branchName(summary)))
+            Text("A new branch starts at origin/\(model.project(project)?.main ?? "main"). An existing branch is checked out. The pull request gets the description as its title.")
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding()
@@ -42,11 +50,11 @@ struct NewWorktreeSheet: View {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Create") {
-                    let name = branch.trimmingCharacters(in: .whitespaces)
+                    let (name, text) = (name, summary.trimmingCharacters(in: .whitespaces))
                     dismiss()
-                    Task { await model.addWorktree(project: project, branch: name) }
+                    Task { await model.addWorktree(project: project, branch: name, description: text) }
                 }
-                .disabled(branch.trimmingCharacters(in: .whitespaces).isEmpty)
+                .disabled(name.isEmpty)
             }
         }
     }

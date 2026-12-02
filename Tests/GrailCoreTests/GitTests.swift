@@ -304,3 +304,11 @@ struct Fixture {
     #expect(!branches.contains("done") && branches.contains("origin/more"))
     #expect(try await Shell.run("git", ["ls-remote", "--heads", "origin", "done"], in: f.repo).isEmpty)
 }
+
+@Test func pullRequestTitleComesFromBranchDescription() async throws {
+    let f = try await Fixture()
+    let wt = try await Git.addWorktree(repo: f.repo, branch: "feature/login", main: "main", description: "Add login button")
+    let gh = try f.fakeGh("echo \"$@\" >> \(f.root)/gh.log")
+    _ = try await Git.$ghTool.withValue(gh) { try await Git.createPullRequest(wt) }
+    #expect(f.read(f.root, "gh.log") == "pr create --fill --title Add login button\n")
+}

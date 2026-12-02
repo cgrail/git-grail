@@ -20,8 +20,13 @@ extension Git {
     }
 
     /// Opens a pull request for the current branch with gh and returns its URL.
+    /// The title is the branch description, if the branch has one. Else gh takes it from the commits.
     public static func createPullRequest(_ wt: String) async throws -> String {
-        try await gh(["pr", "create", "--fill"], wt).trimmingCharacters(in: .whitespacesAndNewlines)
+        let branch = try await git(["branch", "--show-current"], wt).trimmingCharacters(in: .whitespacesAndNewlines)
+        // git config exits with 1 when the branch has no description.
+        let title = try? await git(["config", "branch.\(branch).description"], wt).trimmingCharacters(in: .whitespacesAndNewlines)
+        let args = ["pr", "create", "--fill"] + (title.map { ["--title", $0] } ?? [])
+        return try await gh(args, wt).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     public static func comment(_ wt: String, _ text: String) async throws {

@@ -4,6 +4,6 @@ Todo
 - [x] do a sparse checkout. folder structure of a repo should be for example /git-grail, /git-grail/worktrees, /git-grail/main, /git-grail/sparse-checkout
 - [x] delete worktrees and branch when pr is merged
 - [x] allow commenting in file preview on pr
-- [ ] add creation of new feature branch with short description, fb creation and then also allow creating a pr of fb
+- [x] add creation of new feature branch with short description, fb creation and then also allow creating a pr of fb
 - [ ] integrate claude cli to generate git commit messages. show as suggestion and allow editing.
 - [ ] show all statuses of pr (failed builds, etc) in ui

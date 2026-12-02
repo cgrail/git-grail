@@ -111,3 +111,10 @@ import Testing
     #expect(code == ["a.txt:1:1", "a.txt:2:0", "a.txt:0:2", "a.txt:3:3", "gone.txt:1:0"])
     #expect(lines[6].text == "--- two" && lines[6].id == 6)
 }
+
+@Test func makesBranchNameFromDescription() {
+    #expect(Parse.branchName("Add login button!") == "feature/add-login-button")
+    #expect(Parse.branchName("  Größe ändern: v2  ") == "feature/größe-ändern-v2")
+    #expect(Parse.branchName(String(repeating: "word ", count: 20)) == "feature/" + Array(repeating: "word", count: 10).joined(separator: "-"))
+    #expect(Parse.branchName(" !? ") == "")
+}
