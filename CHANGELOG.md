@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The About panel shows the version, the build number and the commit of the app.
 - The diff of a pull request shows the review comments below their lines.
 - Clone from GitHub also lists the repos you contributed to. The repo with your newest change is at the top.
 - Clone from GitHub lists the servers that gh has a login for. You can select one or type another server.

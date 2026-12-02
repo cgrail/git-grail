@@ -1,4 +1,5 @@
 import AppKit
+import GrailCore
 import SwiftUI
 
 @main
@@ -16,6 +17,9 @@ struct GitGrailApp: App {
             ContentView().environment(model)
         }
         .commands {
+            CommandGroup(replacing: .appInfo) {
+                Button("About Git Grail") { showAboutPanel() }
+            }
             CommandGroup(after: .newItem) {
                 Button("Add Project…") { addProjectPanel(model) }.keyboardShortcut("o")
             }
@@ -25,6 +29,13 @@ struct GitGrailApp: App {
             }
         }
     }
+}
+
+/// The standard About panel. A build from `scripts/bundle.sh` also shows its commit.
+@MainActor func showAboutPanel() {
+    var options: [NSApplication.AboutPanelOptionKey: Any] = [:]
+    if let build = About.build(Bundle.main.infoDictionary ?? [:]) { options[.version] = build }
+    NSApplication.shared.orderFrontStandardAboutPanel(options: options)
 }
 
 @MainActor func addProjectPanel(_ model: AppModel) {

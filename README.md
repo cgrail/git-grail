@@ -20,6 +20,7 @@ open dist/GitGrail.app
 ```
 
 To install the app, copy `dist/GitGrail.app` to `/Applications`.
+The About panel shows the version, the build number and the commit of the build. The build number is the number of commits.
 The build needs Xcode. If `xcode-select -p` shows the Command Line Tools, run `sudo xcode-select -s /Applications/Xcode.app`.
 For development, open `GitGrail.xcodeproj` in Xcode and run the `GitGrail` scheme.
 The app code is in `Sources/GitGrail`. The core logic and its tests are a Swift package in `Sources/GrailCore` and `Tests`.

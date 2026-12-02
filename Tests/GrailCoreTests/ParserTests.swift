@@ -178,3 +178,9 @@ enum PullRequestJSON {
     #expect(Parse.place([], in: "+x").lines.isEmpty)
     #expect(comments[0].user.login == "ann" && comments[0].body == "c1")
 }
+
+@Test func aboutShowsBuildNumberAndCommit() {
+    #expect(About.build(["CFBundleVersion": "58", About.commitKey: "a8d571c"]) == "58, commit a8d571c")
+    #expect(About.build([About.commitKey: "a8d571c"]) == "commit a8d571c")
+    #expect(About.build(["CFBundleVersion": "1", About.commitKey: ""]) == nil)
+}
