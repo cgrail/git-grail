@@ -156,3 +156,25 @@ enum PullRequestJSON {
     let r = { DiffAnchor(line: $0, side: "RIGHT") }, l = { DiffAnchor(line: $0, side: "LEFT") }
     #expect(anchors == [nil, nil, nil, nil, r(10), l(11), r(11), nil, nil, r(20), r(21)])
 }
+
+@Test func placesReviewCommentsOnDiffLines() throws {
+    func comment(_ id: Int, _ line: String, _ side: String = "RIGHT", reply: Int? = nil, at minute: Int) -> String {
+        #"{"id":\#(id),"path":"a.txt","line":\#(line),"side":"\#(side)","body":"c\#(id)","user":{"login":"ann"},"# +
+            #""created_at":"2026-12-02T10:0\#(minute):00Z","in_reply_to_id":\#(reply.map(String.init) ?? "null")}"#
+    }
+    let comments = try Parse.reviewComments("[" + [
+        comment(1, "11", at: 1), comment(2, "11", "LEFT", at: 2), comment(3, "null", reply: 1, at: 3),
+        comment(4, "99", at: 4), comment(5, "null", at: 5), comment(6, "11", at: 0),
+    ].joined(separator: ",") + "]")
+    let placed = Parse.place(comments, in: """
+        diff --git a/a.txt b/a.txt
+        @@ -10,2 +10,2 @@
+         same
+        -old
+        +new
+        """)
+    #expect(placed.lines.mapValues { $0.map(\.id) } == [3: [2], 4: [6, 1, 3]])
+    #expect(placed.other.map(\.id) == [4, 5])
+    #expect(Parse.place([], in: "+x").lines.isEmpty)
+    #expect(comments[0].user.login == "ann" && comments[0].body == "c1")
+}

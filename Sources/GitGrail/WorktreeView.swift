@@ -32,12 +32,13 @@ struct WorktreeView: View {
                             }
                             .pickerStyle(.segmented).labelsHidden().padding(6)
                         }
-                        if let pr, showPullRequestFiles { PullRequestFiles(wt: wt, head: pr.headRefOid) } else { FilesPane(wt: wt) }
+                        if let pr, showPullRequestFiles { PullRequestFiles(wt: wt, pr: pr) } else { FilesPane(wt: wt) }
                     }
                     .frame(minWidth: 240, idealWidth: 320, maxWidth: 500)
                     if pr != nil && showPullRequestFiles {
                         let path = model.selectedPullRequestFile ?? ""
-                        DiffView(text: model.pullRequestFiles[wt]?.first(where: { $0.path == path })?.diff ?? "") {
+                        DiffView(text: model.pullRequestFiles[wt]?.first(where: { $0.path == path })?.diff ?? "",
+                                 reviewComments: model.reviewComments[wt]?.filter { $0.path == path } ?? []) {
                             await model.commentLine(wt, path: path, $0, $1)
                         }
                         .frame(minWidth: 300, maxWidth: .infinity)

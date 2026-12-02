@@ -97,6 +97,30 @@ public enum Parse {
         }
     }
 
+    /// Parses the review comments of a pull request from the GitHub API.
+    public static func reviewComments(_ text: String) throws -> [ReviewComment] {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        decoder.dateDecodingStrategy = .iso8601
+        return try decoder.decode([ReviewComment].self, from: Data(text.utf8))
+    }
+
+    /// Places the review comments of one file on the lines of its diff, oldest first.
+    /// `lines` maps the index of a diff line to its comments. A reply goes with the comment it replies to.
+    /// `other` has the comments with no line in the diff: outdated comments and comments on the whole file.
+    public static func place(_ comments: [ReviewComment], in diff: String) -> (lines: [Int: [ReviewComment]], other: [ReviewComment]) {
+        guard !comments.isEmpty else { return ([:], []) }  // the diff of a worktree has no comments, so skip the work
+        var index: [DiffAnchor: Int] = [:]
+        for (i, anchor) in anchors(diff).enumerated() { if let anchor, index[anchor] == nil { index[anchor] = i } }
+        var lines: [Int: [ReviewComment]] = [:], other: [ReviewComment] = []
+        var placed: [Int: Int] = [:]  // comment id -> diff line
+        for c in comments.sorted(by: { ($0.createdAt, $0.id) < ($1.createdAt, $1.id) }) {
+            let i = c.inReplyToId.map { placed[$0] } ?? c.anchor.flatMap { index[$0] }
+            if let i { lines[i, default: []].append(c); placed[c.id] = i } else { other.append(c) }
+        }
+        return (lines, other)
+    }
+
     /// Makes a feature branch name from a short description: "Fix the login!" becomes "feature/fix-the-login".
     public static func branchName(_ description: String) -> String {
         let ascii = description.applyingTransform(StringTransform("Any-Latin; Latin-ASCII"), reverse: false) ?? description

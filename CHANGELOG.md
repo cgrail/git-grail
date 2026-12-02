@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The diff of a pull request shows the review comments below their lines.
 - Clone from GitHub also lists the repos you contributed to. The repo with your newest change is at the top.
 - Clone from GitHub lists the servers that gh has a login for. You can select one or type another server.
 - The conflict check works with git 2.38 and later. Before, it needed git 2.44.
