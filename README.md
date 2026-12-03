@@ -39,6 +39,8 @@ Run the tests and see the coverage of each core file:
 - To clone, select **+ → Clone from GitHub…**. The sheet lists your repos and the repos you contributed to in the last year. The repo with your newest change is at the top: your last push, a new repo, or your last commit, issue, pull request or review. Search the list, or type any `owner/name`. **Server** lists the GitHub servers that `gh auth status` shows a login for. Select a server, or type its host, for example `github.example.com`. To add a server, log in with `gh auth login --hostname <server>`.
 - The sidebar shows a tree: project → worktrees. Each row has a status icon, the number of changed files, and ↑ahead ↓behind.
   If the branch has an open pull request, its number follows the branch, for example `todo (4711)`. The check icon shows the result of its checks.
+  Under the branch, the row shows the two files with the most changed lines since the branch left `origin/main`. Commits and changes in the worktree both count.
+  To show or hide these files, select **View → Show Changed Files**.
   The cloud icon shows if the branch is pushed. An orange cloud with an arrow means that origin does not have all commits. A crossed-out cloud means that origin does not have the branch.
 - The clone goes to `~/Documents/git-grail` if you do not select another folder. The app creates the folder if it does not exist.
 - A clone gets its own project folder, for example `~/Documents/git-grail/git-grail`:

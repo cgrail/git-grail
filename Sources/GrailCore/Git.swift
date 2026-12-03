@@ -162,6 +162,7 @@ public enum Git {
             (s.behind, s.ahead) = Parse.counts(try await counts)
             s.aheadCommits = Parse.log(try await log)
             s.changedFiles = try await files.count
+            s.largestFiles = try await largestFiles(wt, base: base, untracked: files.filter(\.isUntracked).map(\.path))
             s.redoCount = try await redo.count
             if let n = try? await git(["rev-list", "--count", "refs/remotes/origin/\(try await branch)..HEAD"], wt) {
                 s.unpushed = Int(n.trimmingCharacters(in: .whitespacesAndNewlines))
@@ -176,6 +177,20 @@ public enum Git {
             s.error = "\(error)"
         }
         return s
+    }
+
+    /// The two files with the most changed lines, in commits and in the worktree, since the branch left `base`.
+    static func largestFiles(_ wt: String, base: String, untracked: [String]) async throws -> [String] {
+        let fork = try await git(["merge-base", base, "HEAD"], wt).trimmingCharacters(in: .whitespacesAndNewlines)
+        let tracked = Parse.numstat(try await git(["diff", "--numstat", "--no-renames", fork], wt))
+        // shortcut: counts the lines of the first 1 MB of an untracked file, so a large file stays fast.
+        let new = untracked.map { path in
+            (path: path, lines: FileHandle(forReadingAtPath: wt + "/" + path).map { h in
+                defer { try? h.close() }
+                return (try? h.read(upToCount: 1 << 20))?.filter { $0 == 10 }.count ?? 0
+            } ?? 0)
+        }
+        return (tracked + new).sorted { $0.lines > $1.lines }.prefix(2).map(\.path)
     }
 
     public static func diff(_ wt: String, file: FileChange) async throws -> String {

@@ -142,6 +142,15 @@ struct Fixture {
     #expect(await Git.status(wt, base: "origin/main").unpushed == 1)
 }
 
+@Test func statusNamesTheTwoLargestChangedFiles() async throws {
+    let f = try await Fixture()
+    let wt = try await f.feature()
+    try await f.commit(wt, "committed.txt", "1\n2\n3\n")
+    try f.write(wt, "a.txt", "changed\n")  // 2 lines: one removed, one added
+    try f.write(wt, "new.txt", "1\n2\n3\n4\n")
+    #expect(await Git.status(wt, base: "origin/main").largestFiles == ["new.txt", "committed.txt"])
+}
+
 @Test func statusReportsMissingBase() async throws {
     let f = try await Fixture()
     #expect(await Git.status(f.repo, base: "origin/nope").state == .unknown)

@@ -140,6 +140,7 @@ public struct WorktreeStatus: Sendable {
     public var changedFiles = 0
     public var redoCount = 0
     public var aheadCommits: [Commit] = []
+    public var largestFiles: [String] = []  // the two files with the most changed lines since the branch left the base
     public var unpushed: Int?  // commits that are not on origin; nil when origin does not have the branch
     public var error: String?
 

@@ -11,7 +11,7 @@ Todo
 - [x] default checkout path is ~/Documents/git-grail/ - create the folder if it does not exist
 - [x] allow option to start with main branch/checkout folder, do changes which are not overwriten. the app should check if main has changes or changed files and then don't do a git reset. allow something like create feature branch and worktree from current changes in main.
 - [x] show status of which branch/worktree is already pushed and where a pr is already there, show the pr number as part of the label like `todo (4711)` and build status like ✅ or ❌
-- [ ] in the tree with worktrees show the 2 of the largest files which are changed so that it's simpler to see which branches contain which file changes. add an option in the menu to show/hide changed files
+- [x] in the tree with worktrees show the 2 of the largest files which are changed so that it's simpler to see which branches contain which file changes. add an option in the menu to show/hide changed files
 - [ ] always show labels in the menu by default
 - [ ] add support for cli. use libghostty. by default it should be shown at the bottom. but it should also be possible to have the terminal as tab in the main view
 - [ ] show propper error messages if git cli, gh cli is not installed or login failed. show command line commands. allow to start terminal and fix for example gh auth login

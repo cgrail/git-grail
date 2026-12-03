@@ -5,6 +5,7 @@ import SwiftUI
 @main
 struct GitGrailApp: App {
     @State private var model = AppModel()
+    @AppStorage("showChangedFiles") private var showChangedFiles = true
 
     init() {
         // Needed when the binary runs outside an app bundle, for example from `swift run`.
@@ -19,6 +20,9 @@ struct GitGrailApp: App {
         .commands {
             CommandGroup(replacing: .appInfo) {
                 Button("About Git Grail") { showAboutPanel() }
+            }
+            CommandGroup(after: .sidebar) {
+                Toggle("Show Changed Files", isOn: $showChangedFiles)
             }
             CommandGroup(after: .newItem) {
                 Button("Add Project…") { addProjectPanel(model) }.keyboardShortcut("o")

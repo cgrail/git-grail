@@ -37,6 +37,14 @@ public enum Parse {
         return n.count == 2 ? (n[0], n[1]) : (0, 0)
     }
 
+    /// Parses `git diff --numstat` into the changed lines of each file. A binary file has 0 lines.
+    public static func numstat(_ text: String) -> [(path: String, lines: Int)] {
+        text.split(separator: "\n").compactMap { line in
+            let f = line.split(separator: "\t", maxSplits: 2)
+            return f.count == 3 ? (String(f[2]), (Int(f[0]) ?? 0) + (Int(f[1]) ?? 0)) : nil
+        }
+    }
+
     public static let logFormat = "--format=%h%x1f%s%x1f%an%x1f%ar%x1e"
 
     /// Parses `git log` output made with `logFormat`.

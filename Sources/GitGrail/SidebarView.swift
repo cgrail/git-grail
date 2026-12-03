@@ -43,6 +43,7 @@ struct SidebarView: View {
     @Environment(AppModel.self) private var model
     @Binding var newWorktreeFor: String?
     @State private var collapsed: Set<String> = []
+    @AppStorage("showChangedFiles") private var showChangedFiles = true
 
     var body: some View {
         @Bindable var model = model
@@ -77,7 +78,14 @@ struct SidebarView: View {
         return HStack {
             StatusIcon(state: s?.state ?? .unknown)
             Image(systemName: wt.branch == p.main ? "house" : "arrow.triangle.branch").foregroundStyle(.secondary)
-            Text(pr.map { "\(wt.name) (\($0.number))" } ?? wt.name).lineLimit(1)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(pr.map { "\(wt.name) (\($0.number))" } ?? wt.name).lineLimit(1)
+                if showChangedFiles, let files = s?.largestFiles, !files.isEmpty {
+                    Text(files.map { URL(fileURLWithPath: $0).lastPathComponent }.joined(separator: ", "))
+                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        .help(files.joined(separator: "\n"))
+                }
+            }
             if let result = pr?.checkResult { CheckIcon(result: result) }
             Spacer()
             if wt.branch != p.main, let s { PushIcon(unpushed: s.unpushed) }
