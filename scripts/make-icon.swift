@@ -56,12 +56,12 @@ let image = NSImage(size: NSSize(width: 1024, height: 1024), flipped: false) { _
     let branch = NSBezierPath()
     branch.lineWidth = 22
     branch.lineCapStyle = .round
-    branch.move(to: NSPoint(x: 462, y: 580))
-    branch.line(to: NSPoint(x: 462, y: 700))
-    branch.move(to: NSPoint(x: 568, y: 700))
-    branch.curve(to: NSPoint(x: 462, y: 610), controlPoint1: NSPoint(x: 568, y: 640), controlPoint2: NSPoint(x: 470, y: 650))
+    branch.move(to: NSPoint(x: 512, y: 580))
+    branch.line(to: NSPoint(x: 512, y: 700))
+    branch.move(to: NSPoint(x: 618, y: 700))
+    branch.curve(to: NSPoint(x: 512, y: 610), controlPoint1: NSPoint(x: 618, y: 640), controlPoint2: NSPoint(x: 520, y: 650))
     branch.stroke()
-    for (x, y) in [(462.0, 700.0), (462.0, 580.0), (568.0, 700.0)] {
+    for (x, y) in [(512.0, 700.0), (512.0, 580.0), (618.0, 700.0)] {
         NSBezierPath(ovalIn: NSRect(x: x - 28, y: y - 28, width: 56, height: 56)).fill()
     }
     return true
