@@ -21,6 +21,14 @@ extension Git {
         }
     }
 
+    /// The open pull requests of the repo by branch name.
+    public static func openPullRequests(repo: String) async throws -> [String: PullRequest] {
+        // shortcut: only the last 100 open pull requests. Enough for the branches of one person.
+        let prs = try Parse.pullRequests(try await gh(["pr", "list", "--state", "open", "--limit", "100",
+                                                       "--json", pullRequestFields + ",headRefName"], repo))
+        return Dictionary(prs.compactMap { pr in pr.headRefName.map { ($0, pr) } }) { a, _ in a }
+    }
+
     /// Opens a pull request for the current branch with gh and returns its URL.
     /// The title is the branch description if the branch has one, else the commits give it.
     public static func createPullRequest(_ wt: String) async throws -> String {

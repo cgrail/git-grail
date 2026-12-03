@@ -8,6 +8,7 @@ struct Project: Identifiable {
     var worktrees: [Worktree] = []
     var branches: [String] = []  // the branches of origin
     var status: [String: WorktreeStatus] = [:]
+    var openPullRequests: [String: PullRequest] = [:]  // branch -> its open pull request
     var error: String?
     var mainHasChanges = false
     var id: String { path }
@@ -129,6 +130,7 @@ final class AppModel {
             }
             p.worktrees = try await Git.worktrees(repo: path)
             p.branches = try await Git.remoteBranches(repo: path)
+            async let prs = Git.openPullRequests(repo: path)
             let (wts, base) = (p.worktrees, p.base)
             p.status = await withTaskGroup(of: (String, WorktreeStatus).self) { g in
                 for wt in wts { g.addTask { (wt.path, await Git.status(wt.path, base: base)) } }
@@ -136,6 +138,8 @@ final class AppModel {
                 for await (path, status) in g { result[path] = status }
                 return result
             }
+            // gh fails for a repo that is not on GitHub. Then the rows show no pull request.
+            p.openPullRequests = (try? await prs) ?? [:]
         } catch {
             p.error = "\(error)"
         }

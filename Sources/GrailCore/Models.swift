@@ -73,6 +73,7 @@ public struct PullRequest: Decodable, Hashable, Sendable {
     public let url: URL
     public let updatedAt: String
     public let headRefOid: String  // the last commit of the pull request
+    public let headRefName: String?  // the branch; only `gh pr list` asks for it
     public let isDraft: Bool
     public let reviewDecision: String  // APPROVED, CHANGES_REQUESTED, REVIEW_REQUIRED, or "" if no review is needed
     public let mergeable: String  // MERGEABLE, CONFLICTING or UNKNOWN
@@ -139,6 +140,7 @@ public struct WorktreeStatus: Sendable {
     public var changedFiles = 0
     public var redoCount = 0
     public var aheadCommits: [Commit] = []
+    public var unpushed: Int?  // commits that are not on origin; nil when origin does not have the branch
     public var error: String?
 
     public init() {}

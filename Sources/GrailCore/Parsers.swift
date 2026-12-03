@@ -60,6 +60,11 @@ public enum Parse {
         try JSONDecoder().decode(PullRequest.self, from: Data(text.utf8))
     }
 
+    /// Parses `gh pr list --json` with the fields of a pull request.
+    public static func pullRequests(_ text: String) throws -> [PullRequest] {
+        try JSONDecoder().decode([PullRequest].self, from: Data(text.utf8))
+    }
+
     /// Parses `gh pr list --json headRefName,headRefOid`.
     public static func mergedHeads(_ text: String) throws -> [PullRequestHead] {
         try JSONDecoder().decode([PullRequestHead].self, from: Data(text.utf8))

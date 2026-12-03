@@ -110,6 +110,22 @@ import Testing
         """)
 }
 
+@Test func listsOpenPullRequestsByBranch() async throws {
+    let f = try await Fixture()
+    let gh = f.root + "/gh"
+    func pr(_ n: Int, _ branch: String) -> String {
+        #"{"number":\#(n),"title":"t","url":"https://x/\#(n)","updatedAt":"u","state":"OPEN","headRefOid":"abc","headRefName":"\#(branch)",\#(PullRequestJSON.rest)}"#
+    }
+    try f.write(f.root, "gh", """
+        #!/bin/sh
+        [ "$*" = "pr list --state open --limit 100 --json \(Git.pullRequestFields),headRefName" ] || exit 1
+        echo '[\(pr(4711, "todo")),\(pr(12, "feat/x"))]'
+        """)
+    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: gh)
+    let prs = try await Git.$ghTool.withValue(gh) { try await Git.openPullRequests(repo: f.repo) }
+    #expect(prs.mapValues(\.number) == ["todo": 4711, "feat/x": 12])
+}
+
 @Test func removeMergedDeletesWorktreeAndBranchOnlyWhenNoWorkGetsLost() async throws {
     let f = try await Fixture()
     let wt = try await f.feature()

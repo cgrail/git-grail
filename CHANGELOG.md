@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The sidebar shows the number of the open pull request after the branch, for example `todo (4711)`, and the result of its checks.
+- The sidebar shows if a branch is pushed, has commits that are not pushed, or is not on origin.
 - Sync does not reset the main worktree if it has commits that are not on origin.
 - If the main worktree has changes, **New Worktree** can take them. The new branch gets the changes and the commits of main, and main goes back to origin.
 - A clone goes to `~/Documents/git-grail` by default. The app creates the folder if it does not exist.

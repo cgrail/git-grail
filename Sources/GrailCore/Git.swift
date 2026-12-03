@@ -158,10 +158,14 @@ public enum Git {
             async let log = git(["log", Parse.logFormat, "\(base)..HEAD"], wt)
             async let files = changes(wt)
             async let redo = redoStack(wt)
+            async let branch = currentBranch(wt)
             (s.behind, s.ahead) = Parse.counts(try await counts)
             s.aheadCommits = Parse.log(try await log)
             s.changedFiles = try await files.count
             s.redoCount = try await redo.count
+            if let n = try? await git(["rev-list", "--count", "refs/remotes/origin/\(try await branch)..HEAD"], wt) {
+                s.unpushed = Int(n.trimmingCharacters(in: .whitespacesAndNewlines))
+            }
             if s.ahead > 0 && s.behind > 0 {
                 // merge-tree merges without the worktree: exit 1 means a conflict, the worktree stays as it is.
                 // No --quiet: it needs git 2.44, and the app supports git 2.38 and later.

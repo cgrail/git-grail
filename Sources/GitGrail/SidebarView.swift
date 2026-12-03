@@ -26,6 +26,19 @@ struct AheadBehind: View {
     }
 }
 
+/// Shows if origin has all commits of the branch.
+struct PushIcon: View {
+    let unpushed: Int?
+
+    var body: some View {
+        switch unpushed {
+        case nil: Image(systemName: "icloud.slash").foregroundStyle(.secondary).help("Not pushed")
+        case 0: Image(systemName: "icloud").foregroundStyle(.secondary).help("Pushed")
+        case let n?: Image(systemName: "icloud.and.arrow.up").foregroundStyle(.orange).help("\(n) commits not pushed")
+        }
+    }
+}
+
 struct SidebarView: View {
     @Environment(AppModel.self) private var model
     @Binding var newWorktreeFor: String?
@@ -60,11 +73,14 @@ struct SidebarView: View {
 
     private func row(_ p: Project, _ wt: Worktree) -> some View {
         let s = p.status[wt.path]
+        let pr = wt.branch.flatMap { p.openPullRequests[$0] }
         return HStack {
             StatusIcon(state: s?.state ?? .unknown)
             Image(systemName: wt.branch == p.main ? "house" : "arrow.triangle.branch").foregroundStyle(.secondary)
-            Text(wt.name).lineLimit(1)
+            Text(pr.map { "\(wt.name) (\($0.number))" } ?? wt.name).lineLimit(1)
+            if let result = pr?.checkResult { CheckIcon(result: result) }
             Spacer()
+            if wt.branch != p.main, let s { PushIcon(unpushed: s.unpushed) }
             if let n = s?.changedFiles, n > 0 {
                 Text("\(n)").font(.caption2.bold()).padding(.horizontal, 5).background(.quaternary, in: Capsule())
                     .help("\(n) changed files")

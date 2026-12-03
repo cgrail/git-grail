@@ -132,6 +132,16 @@ struct Fixture {
     #expect(f.read(wt, "b.txt") == "not committed\n")
 }
 
+@Test func statusCountsCommitsThatAreNotPushed() async throws {
+    let f = try await Fixture()
+    let wt = try await f.feature()
+    #expect(await Git.status(wt, base: "origin/main").unpushed == nil)
+    try await Git.push(wt)
+    #expect(await Git.status(wt, base: "origin/main").unpushed == 0)
+    try await f.commit(wt, "b.txt", "new\n")
+    #expect(await Git.status(wt, base: "origin/main").unpushed == 1)
+}
+
 @Test func statusReportsMissingBase() async throws {
     let f = try await Fixture()
     #expect(await Git.status(f.repo, base: "origin/nope").state == .unknown)
