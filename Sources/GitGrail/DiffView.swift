@@ -26,13 +26,16 @@ struct DiffView: View {
     @AppStorage("wrapLines") private var wrap = false
     @State private var colored = (text: "", lines: [DiffLine]())  // the lines of `text` with their syntax colors
     static let maxLines = 20_000
+    static let charWidth = ("M" as NSString).size(withAttributes: [.font: NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)]).width
 
     var body: some View {
         let lines = colored.text == text ? colored.lines : Array(Parse.diffLines(text).prefix(Self.maxLines))
         let code = lines.filter { $0.kind != .header }  // the file names are in the file list already
         let placed = Parse.place(reviewComments, in: text)
-        // The dual pane fits both sides in the width, so without wrap it cuts long lines.
-        let axes: Axis.Set = wrap || style == .dualPane ? .vertical : [.vertical, .horizontal]
+        let axes: Axis.Set = wrap ? .vertical : [.vertical, .horizontal]
+        // A lazy stack that scrolls sideways takes the width of its first rows, so the later rows wrap.
+        // It gets the width of the longest line (a tab counts as 4 characters) or of the view. The dual pane has it twice.
+        let longest = axes.contains(.horizontal) ? lines.map { $0.raw.utf8.reduce(0) { $0 + ($1 == 9 ? 4 : 1) } }.max() ?? 0 : 0
         let fromGitHub = comment != nil  // the pull request diff comes from GitHub with all whitespace changes
         VStack(spacing: 0) {
             HStack {
@@ -72,6 +75,10 @@ struct DiffView: View {
                     }
                 }
                 .textSelection(.enabled)
+                .containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in
+                    // 16 is the padding, 120 the gutter
+                    max(width - 16, (CGFloat(longest) * Self.charWidth + 120) * (style == .dualPane ? 2 : 1))
+                }
                 .padding(8)
             }
             .background(Color(nsColor: .textBackgroundColor))
