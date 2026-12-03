@@ -74,7 +74,7 @@ struct IntegratedRow: View {
     let comment: (@MainActor (DiffAnchor, String) async -> Bool)?
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(alignment: .top, spacing: 4) {  // the line numbers stay on the first line of a wrapped line
             if let comment { CommentButton(anchor: line.anchor, comment: comment) }
             LineNumber(line.old)
             LineNumber(line.new)

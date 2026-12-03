@@ -113,6 +113,9 @@ The app checks for conflicts with `git merge-tree`. It does not change your work
   To hide a branch, clear it in the **Branches** menu. The app keeps the hidden branches until it quits.
 - Select the style of the diff above it. **Classic** shows the diff as git prints it. **Integrated** adds the line numbers.
   **Dual Pane** shows the old file on the left and the new file on the right. The app keeps the style you select.
+- The gear menu next to the style has two settings. The app keeps both.
+  **Hide Whitespace Changes** hides lines with only whitespace changes (`git diff -w`). It does not work for the pull request diff, because that diff comes from GitHub.
+  **Wrap Lines** breaks long lines to fit the width. Without it, Classic and Integrated scroll sideways, and Dual Pane cuts long lines.
 - **Integrated** and **Dual Pane** color the code of Swift, Java, JavaScript, TypeScript, JSON and XML files.
   The app knows the language from the file extension. It uses tree-sitter on the lines of the diff, so it does not see the full file.
 - Clear the checkbox of a file to leave it out of the commit.

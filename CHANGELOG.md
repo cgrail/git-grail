@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The gear menu of the diff has **Hide Whitespace Changes** and **Wrap Lines**. Without wrap, Dual Pane cuts long lines.
 - The History view shows three columns: the commits, the changed files of the selected commit, and the diff of the selected file.
 - If the main worktree has changes or commits that are not on origin, the sidebar and the page of the main worktree show a warning. The warning shows at once, not only after the next sync.
 - The History view can show a graph of the local branches. The **Branches** menu shows or hides each branch.

@@ -14,6 +14,7 @@ struct WorktreeView: View {
     @AppStorage("showPullRequest") private var showPullRequest = true
     @State private var mode = FilesMode.changes
     @State private var pushTarget: String?  // another branch of origin to push to, after the user confirms
+    @AppStorage("hideWhitespace") private var hideWhitespace = false
 
     var body: some View {
         if let (p, w) = model.worktree(wt) {
@@ -77,6 +78,7 @@ struct WorktreeView: View {
             .navigationSubtitle(wt)
             .toolbar { actions(p, w, s, isMain: isMain) }
             .task { await model.loadFiles(wt) }
+            .onChange(of: hideWhitespace) { Task { await model.loadDiff(wt); await model.loadCommitFiles(wt) } }
             .confirmationDialog("Remove the worktree \(w.name)?", isPresented: $confirmRemove) {
                 Button("Remove Worktree", role: .destructive) { Task { await model.removeWorktree(wt) } }
             } message: {

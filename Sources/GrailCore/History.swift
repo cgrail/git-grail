@@ -16,7 +16,9 @@ extension Git {
     }
 
     /// The changed files of one commit, one diff per file. A merge commit shows what it brought into its first parent.
-    public static func commitFiles(_ wt: String, commit: String) async throws -> [FileDiff] {
-        Parse.fileDiffs(try await git(["show", "--format=", "--no-color", "-M", "--diff-merges=first-parent", commit], wt))
+    /// With `ignoreWhitespace`, a file with only whitespace changes does not show.
+    public static func commitFiles(_ wt: String, commit: String, ignoreWhitespace: Bool = false) async throws -> [FileDiff] {
+        let w = ignoreWhitespace ? ["-w"] : []
+        return Parse.fileDiffs(try await git(["show", "--format=", "--no-color", "-M", "--diff-merges=first-parent"] + w + [commit], wt))
     }
 }

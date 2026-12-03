@@ -21,7 +21,7 @@ extension AppModel {
 
     func loadCommitFiles(_ wt: String) async {
         guard let commit = selectedCommit else { commitFiles = []; return }
-        let files = (try? await Git.commitFiles(wt, commit: commit)) ?? []
+        let files = (try? await Git.commitFiles(wt, commit: commit, ignoreWhitespace: hideWhitespace)) ?? []
         guard selectedWorktree == wt, selectedCommit == commit else { return }
         commitFiles = files
         if !files.contains(where: { $0.path == selectedCommitFile }) { selectedCommitFile = files.first?.path }

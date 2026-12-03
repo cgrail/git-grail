@@ -171,6 +171,9 @@ final class AppModel {
 
     // MARK: Files and diff
 
+    /// The "Hide Whitespace Changes" setting of the diff view.
+    var hideWhitespace: Bool { UserDefaults.standard.bool(forKey: "hideWhitespace") }
+
     func loadFiles(_ wt: String) async {
         let list = (try? await Git.changes(wt)) ?? []
         guard selectedWorktree == wt else { return }
@@ -181,7 +184,7 @@ final class AppModel {
 
     func loadDiff(_ wt: String) async {
         guard let f = files.first(where: { $0.path == selectedFile }) else { diff = ""; return }
-        let text = (try? await Git.diff(wt, file: f)) ?? ""
+        let text = (try? await Git.diff(wt, file: f, ignoreWhitespace: hideWhitespace)) ?? ""
         if selectedWorktree == wt && selectedFile == f.path { diff = text }
     }
 

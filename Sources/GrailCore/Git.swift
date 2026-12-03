@@ -193,12 +193,13 @@ public enum Git {
         return (tracked + new).sorted { $0.lines > $1.lines }.prefix(2).map(\.path)
     }
 
-    public static func diff(_ wt: String, file: FileChange) async throws -> String {
+    /// The diff of one changed file. With `ignoreWhitespace`, a line with only whitespace changes does not show.
+    public static func diff(_ wt: String, file: FileChange, ignoreWhitespace: Bool = false) async throws -> String {
         if file.isUntracked {
             // --no-index exits with 1 when the files differ, so read the output without the exit check.
             return try await Shell.exec("git", ["diff", "--no-color", "--no-index", "--", "/dev/null", file.path], in: wt).out
         }
-        return try await git(["diff", "--no-color", "HEAD", "-M", "--"] + file.paths, wt)
+        return try await git(["diff", "--no-color", "HEAD", "-M"] + (ignoreWhitespace ? ["-w"] : []) + ["--"] + file.paths, wt)
     }
 
     // MARK: Actions

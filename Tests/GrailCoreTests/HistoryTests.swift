@@ -12,6 +12,18 @@ import Testing
     #expect(files[0].diff.contains("+two"))
 }
 
+@Test func hideWhitespaceDropsWhitespaceOnlyChanges() async throws {
+    let f = try await Fixture()
+    try await f.commit(f.repo, "a.txt", "one \n")  // the fixture has "one\n", so the commit changes only whitespace
+    try f.write(f.repo, "a.txt", "one\n")
+    let file = try await Git.changes(f.repo)[0]
+    #expect(try await Git.diff(f.repo, file: file).contains("+one"))
+    #expect(try await Git.diff(f.repo, file: file, ignoreWhitespace: true).isEmpty)
+    let commit = try await Git.history(f.repo)[0].hash
+    #expect(try await Git.commitFiles(f.repo, commit: commit).map(\.path) == ["a.txt"])
+    #expect(try await Git.commitFiles(f.repo, commit: commit, ignoreWhitespace: true).isEmpty)
+}
+
 @Test func mergeCommitShowsWhatItBroughtIn() async throws {
     let f = try await Fixture()
     try await f.sh(["switch", "-q", "-c", "side"], f.repo)

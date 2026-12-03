@@ -22,6 +22,8 @@ struct DiffView: View {
     var reviewComments: [ReviewComment] = []
     var comment: (@MainActor (DiffAnchor, String) async -> Bool)?
     @AppStorage("diffStyle") private var style = DiffStyle.integrated
+    @AppStorage("hideWhitespace") private var hideWhitespace = false
+    @AppStorage("wrapLines") private var wrap = false
     @State private var colored = (text: "", lines: [DiffLine]())  // the lines of `text` with their syntax colors
     static let maxLines = 20_000
 
@@ -29,13 +31,24 @@ struct DiffView: View {
         let lines = colored.text == text ? colored.lines : Array(Parse.diffLines(text).prefix(Self.maxLines))
         let code = lines.filter { $0.kind != .header }  // the file names are in the file list already
         let placed = Parse.place(reviewComments, in: text)
-        let axes: Axis.Set = style == .dualPane ? .vertical : [.vertical, .horizontal]  // the dual pane wraps long lines
+        // The dual pane fits both sides in the width, so without wrap it cuts long lines.
+        let axes: Axis.Set = wrap || style == .dualPane ? .vertical : [.vertical, .horizontal]
+        let fromGitHub = comment != nil  // the pull request diff comes from GitHub with all whitespace changes
         VStack(spacing: 0) {
-            Picker("Diff style", selection: $style) {
-                ForEach(DiffStyle.allCases, id: \.self) { Text($0.title).tag($0) }
+            HStack {
+                Picker("Diff style", selection: $style) {
+                    ForEach(DiffStyle.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented).labelsHidden().fixedSize()
+                .help("Classic shows the diff as git prints it. Integrated adds line numbers. Dual Pane shows the old and the new file side by side.")
+                Menu {
+                    Toggle("Hide Whitespace Changes", isOn: $hideWhitespace).disabled(fromGitHub)
+                    Toggle("Wrap Lines", isOn: $wrap)
+                } label: { Image(systemName: "gearshape") }
+                .menuStyle(.borderlessButton).fixedSize()
+                .help("Diff settings")
             }
-            .pickerStyle(.segmented).labelsHidden().fixedSize().padding(6)
-            .help("Classic shows the diff as git prints it. Integrated adds line numbers. Dual Pane shows the old and the new file side by side.")
+            .padding(6)
             Divider()
             ScrollView(axes) {
                 LazyVStack(alignment: .leading, spacing: 0) {
@@ -53,7 +66,7 @@ struct DiffView: View {
                         }
                     case .dualPane:
                         ForEach(Parse.sideBySide(code)) { row in
-                            DualPaneRow(row: row, comment: comment)
+                            DualPaneRow(row: row, comment: comment).lineLimit(wrap ? nil : 1)
                             thread(placed.lines, Set([row.left?.id, row.right?.id].compactMap { $0 }).sorted())
                         }
                     }
@@ -62,7 +75,12 @@ struct DiffView: View {
                 .padding(8)
             }
             .background(Color(nsColor: .textBackgroundColor))
-            .overlay { if text.isEmpty { Text("Select a file to see its diff").foregroundStyle(.secondary) } }
+            .overlay {
+                if text.isEmpty {
+                    Text(hideWhitespace && !fromGitHub ? "No diff to show. Whitespace changes are hidden." : "Select a file to see its diff")
+                        .foregroundStyle(.secondary)
+                }
+            }
         }
         .task(id: text) {
             // The diff shows at once without colors. The colors come when tree-sitter is done.
