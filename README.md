@@ -76,7 +76,12 @@ The toolbar buttons show their names next to the icons. To show only the icons, 
 
 The terminal shows below the page. It uses libghostty, the core of the Ghostty terminal.
 - The shell starts in the selected worktree. If you select a project, it starts in the main worktree.
-- Each worktree has its own shell. If you select another worktree, the first shell keeps running.
+- Each worktree has its own shells. If you select another worktree, its shells keep running.
+- A worktree can have more than one shell. The bar above the terminal has a button for each shell. Select a button to show its shell.
+  To close a shell, select its × or type `exit`.
+- To start a shell, select **+**. It starts the default shell.
+  To start another shell, for example `fish`, open the menu next to **+**. The menu lists the shells in `/etc/shells`.
+- To change the default shell, select **Default Shell** in the menu next to **+**. **Login Shell** is the shell of your user account.
 - To show the terminal as a tab next to the page, select **View → Terminal Placement → Tab**.
 - To show or hide the terminal, select **View → Show Terminal** (⌃`).
 

@@ -14,30 +14,59 @@ enum TerminalPlacement: String, CaseIterable {
     }
 }
 
-/// One shell per folder, so each worktree keeps its own session when you select another one.
+/// The shells of the terminal. Each worktree keeps its shells when you select another one.
 @MainActor @Observable final class Terminals {
-    private(set) var folders: [String] = []
+    private(set) var tabs = ShellTabs()
     var tabSelected = false  // in the tab placement: true when the terminal tab shows
-    private var states: [String: TerminalViewState] = [:]
+    private var folder = ""  // the folder whose shells show
+    private var states: [ShellTabs.Tab.ID: TerminalViewState] = [:]
+    let installed = ShellTabs.installed((try? String(contentsOfFile: "/etc/shells", encoding: .utf8)) ?? "")
 
-    func state(_ folder: String) -> TerminalViewState? { states[folder] }
+    func state(_ tab: ShellTabs.Tab) -> TerminalViewState? { states[tab.id] }
 
-    /// Starts a shell in `folder` if it has none, and shows only that shell.
+    /// Shows the shells of `folder`. If it has none, starts the default shell.
     func show(_ folder: String) {
-        if states[folder] == nil {
-            let state = TerminalViewState()
-            state.configuration = TerminalSurfaceOptions(backend: .exec, workingDirectory: folder)
-            states[folder] = state
-            folders.append(folder)
+        self.folder = folder
+        if tabs.selected(in: folder) == nil {
+            let shell = UserDefaults.standard.string(forKey: "defaultShell") ?? ""
+            add(shell.isEmpty ? nil : shell, in: folder)
         }
-        for (f, s) in states { s.isSurfaceVisible = f == folder }
+        refresh()
+    }
+
+    /// Starts `shell` in `folder` and shows it. Nil starts the login shell.
+    func add(_ shell: String?, in folder: String) {
+        let tab = tabs.add(shell, in: folder)
+        let state = TerminalViewState()
+        // Only the login shell gets a login session from libghostty, so `-l` reads the same profile files.
+        state.configuration = TerminalSurfaceOptions(backend: .exec, workingDirectory: folder, command: shell.map { "\($0) -l" })
+        state.onClose = { [weak self] _ in self?.close(tab) }  // the shell exited
+        states[tab.id] = state
+        refresh()
+    }
+
+    func select(_ tab: ShellTabs.Tab) {
+        tabs.select(tab)
+        refresh()
+    }
+
+    func close(_ tab: ShellTabs.Tab) {
+        tabs.close(tab)
+        states[tab.id] = nil
+        refresh()
+    }
+
+    /// Only the shell that shows draws. The others keep running.
+    private func refresh() {
+        let shown = tabs.selected(in: folder)?.id
+        for (id, state) in states { state.isSurfaceVisible = id == shown }
     }
 
     /// Shows the shell of `folder` and runs `command` in it.
     func run(_ command: String, in folder: String) {
         show(folder)
         tabSelected = true
-        guard let state = states[folder] else { return }
+        guard let tab = tabs.selected(in: folder), let state = states[tab.id] else { return }
         Task {
             // A new shell has no surface until its view appears, so try again for a few seconds.
             for _ in 0..<50 {
@@ -73,22 +102,65 @@ struct ErrorView: View {
     }
 }
 
-/// The terminal of the selected worktree. For a project it is the main worktree.
+/// The shells of the selected worktree. For a project they are the shells of the main worktree.
 struct TerminalPane: View {
     @Environment(AppModel.self) private var model
     @Environment(Terminals.self) private var terminals
 
     var body: some View {
         let folder = model.terminalFolder
-        ZStack {
-            // All shells stay mounted. A hidden shell keeps running and stops only its drawing.
-            ForEach(terminals.folders, id: \.self) { f in
-                if let state = terminals.state(f) {
-                    TerminalSurfaceView(context: state).opacity(f == folder ? 1 : 0).allowsHitTesting(f == folder)
+        let shown = terminals.tabs.selected(in: folder)
+        VStack(spacing: 0) {
+            ShellBar(folder: folder)
+            Divider()
+            ZStack {
+                // All shells stay mounted. A hidden shell keeps running and stops only its drawing.
+                ForEach(terminals.tabs.all) { tab in
+                    if let state = terminals.state(tab) {
+                        TerminalSurfaceView(context: state).opacity(tab == shown ? 1 : 0).allowsHitTesting(tab == shown)
+                    }
                 }
+                if shown == nil { Text("No shell. Select + to start one.").foregroundStyle(.secondary) }
             }
         }
         .task(id: folder) { terminals.show(folder) }
+    }
+}
+
+/// A button for each shell of the folder, and + to start another shell.
+private struct ShellBar: View {
+    @Environment(Terminals.self) private var terminals
+    @AppStorage("defaultShell") private var defaultShell = ""  // empty for the login shell
+    let folder: String
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(terminals.tabs.tabs(in: folder)) { tab in
+                HStack(spacing: 4) {
+                    Button(tab.name) { terminals.select(tab) }
+                    Button("Close \(tab.name)", systemImage: "xmark") { terminals.close(tab) }.labelStyle(.iconOnly)
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 8).padding(.vertical, 3)
+                .background(tab == terminals.tabs.selected(in: folder) ? Color.accentColor.opacity(0.2) : .clear, in: RoundedRectangle(cornerRadius: 4))
+            }
+            Menu {
+                ForEach(terminals.installed, id: \.self) { shell in Button(shell) { terminals.add(shell, in: folder) } }
+                Divider()
+                Picker("Default Shell", selection: $defaultShell) {
+                    Text("Login Shell").tag("")
+                    ForEach(terminals.installed, id: \.self) { Text($0).tag($0) }
+                }
+            } label: {
+                Label("New Shell", systemImage: "plus").labelStyle(.iconOnly)
+            } primaryAction: {
+                terminals.add(defaultShell.isEmpty ? nil : defaultShell, in: folder)
+            }
+            .menuStyle(.borderlessButton).fixedSize().help("New Shell")
+            Spacer()
+        }
+        .font(.caption)
+        .padding(.horizontal, 6).padding(.vertical, 3)
     }
 }
 
