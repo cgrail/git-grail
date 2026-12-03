@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- In Dual Pane, the color of each side fills the full height of the row. If a line wraps, the other side has no white gaps.
 - In Dual Pane without wrap, a scroll bar below the diff moves the code of both sides sideways. The lines start at the left edge of the diff, also with **Wrap Lines**.
 - You can remove a feature worktree from its right-click menu in the sidebar. The branch stays.
 - If fish is installed, it is the default shell and comes first in the shell menu. A shell that you pick as default stays the default.
