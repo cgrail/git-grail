@@ -13,6 +13,8 @@ public struct Commit: Hashable, Sendable, Identifiable {
     public let subject: String
     public let author: String
     public let date: String
+    public var parents: [String] = []  // the short hashes of the parents
+    public var refs: [String] = []  // the branches and tags at this commit, for example "HEAD -> main"
     public var id: String { hash }
 }
 

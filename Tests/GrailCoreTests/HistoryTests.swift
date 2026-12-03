@@ -22,3 +22,25 @@ import Testing
     let merge = try await Git.history(f.repo)[0]
     #expect(try await Git.commitFiles(f.repo, commit: merge.hash).map(\.path) == ["b.txt"])
 }
+
+@Test func graphShowsOnlyTheSelectedBranches() async throws {
+    let f = try await Fixture()
+    let wt = try await f.feature()
+    try await f.commit(wt, "b.txt", "two\n")
+    #expect(try await Git.localBranches(f.repo) == ["feat/x", "main"])
+    #expect(try await Git.history(f.repo, branches: ["main"]).map(\.subject) == ["edit a.txt"])
+    #expect(try await Git.history(f.repo, branches: ["main", "feat/x"]).map(\.subject) == ["edit b.txt", "edit a.txt"])
+    #expect(try await Git.history(f.repo, branches: []).isEmpty)
+}
+
+@Test func graphPutsABranchInItsOwnColumnUntilItMerges() {
+    let c = { (hash: String, parents: [String]) in Commit(hash: hash, subject: "", author: "", date: "", parents: parents) }
+    let rows = Parse.graph([c("m", ["a", "b"]), c("b", ["a"]), c("a", [])])
+    #expect(rows == [
+        GraphRow(column: 0, up: [], down: [GraphLine(from: 0, to: 0), GraphLine(from: 0, to: 1)]),
+        GraphRow(column: 1, up: [GraphLine(from: 0, to: 0), GraphLine(from: 1, to: 1)],
+                 down: [GraphLine(from: 0, to: 0), GraphLine(from: 1, to: 0)]),
+        GraphRow(column: 0, up: [GraphLine(from: 0, to: 0)], down: []),
+    ])
+    #expect(rows.map(\.width) == [2, 2, 1])
+}

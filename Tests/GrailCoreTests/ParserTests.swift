@@ -37,8 +37,9 @@ import Testing
 }
 
 @Test func parsesLog() {
-    let c = Parse.log("abc\u{1f}Fix it\u{1f}Ann\u{1f}2 days ago\u{1e}\nbad\u{1e}")
-    #expect(c == [Commit(hash: "abc", subject: "Fix it", author: "Ann", date: "2 days ago")])
+    let c = Parse.log("abc\u{1f}Fix it\u{1f}Ann\u{1f}2 days ago\u{1f}p1 p2\u{1f}HEAD -> main, tag: v1\u{1e}\nbad\u{1e}")
+    #expect(c == [Commit(hash: "abc", subject: "Fix it", author: "Ann", date: "2 days ago",
+                         parents: ["p1", "p2"], refs: ["HEAD -> main", "tag: v1"])])
     #expect(c[0].id == "abc")
 }
 

@@ -45,14 +45,16 @@ public enum Parse {
         }
     }
 
-    public static let logFormat = "--format=%h%x1f%s%x1f%an%x1f%ar%x1e"
+    public static let logFormat = "--format=%h%x1f%s%x1f%an%x1f%ar%x1f%p%x1f%D%x1e"
 
     /// Parses `git log` output made with `logFormat`.
     public static func log(_ text: String) -> [Commit] {
         text.split(separator: "\u{1e}").compactMap { record in
             let f = record.trimmingCharacters(in: .newlines).components(separatedBy: "\u{1f}")
-            guard f.count == 4 else { return nil }
-            return Commit(hash: f[0], subject: f[1], author: f[2], date: f[3])
+            guard f.count == 6 else { return nil }
+            return Commit(hash: f[0], subject: f[1], author: f[2], date: f[3],
+                          parents: f[4].split(separator: " ").map(String.init),
+                          refs: f[5].components(separatedBy: ", ").filter { !$0.isEmpty })
         }
     }
 

@@ -47,7 +47,7 @@ struct WorktreeView: View {
                         .pickerStyle(.segmented).labelsHidden().padding(6)
                         switch shown {
                         case .changes: FilesPane(wt: wt)
-                        case .history: HistoryPane(wt: wt, head: w.head)
+                        case .history: HistoryPane(wt: wt, heads: p.worktrees.map(\.head))
                         case .pullRequest: if let pr { PullRequestFiles(wt: wt, pr: pr) }
                         }
                     }

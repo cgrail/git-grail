@@ -55,6 +55,8 @@ final class AppModel {
     var selectedCommit: String?
     var commitFiles: [FileDiff] = []  // the changed files of the selected commit
     var selectedCommitFile: String?
+    var localBranches: [String] = []  // the branches that the graph can show
+    var hiddenBranches: [String: Set<String>] = [:]  // project path -> the branches that the graph does not show
     var busy = false
     var syncing = false
     var lastSync: Date?
