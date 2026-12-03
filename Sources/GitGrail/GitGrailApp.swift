@@ -95,11 +95,7 @@ struct ContentView: View {
                     TerminalPane().tabItem { Text("Terminal") }.tag(true)
                 }
             } else {
-                VSplitView {
-                    // The split hands spare height to the terminal unless the page asks for it.
-                    page.frame(minHeight: 200, idealHeight: 2000, maxHeight: .infinity)
-                    TerminalPane().frame(minHeight: 100, idealHeight: 220)
-                }
+                TerminalBelow { page }
             }
         }
         .inspector(isPresented: $showLog) { LogView().inspectorColumnWidth(min: 260, ideal: 340) }

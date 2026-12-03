@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The terminal keeps its height when you select another project or worktree. Drag the line above the terminal to change its height. The app keeps the height for the next start.
 - **Terminal** in the toolbar shows or hides the terminal.
 - The app has an icon: a gold grail with a git branch.
 - A worktree can have more than one shell. **+** above the terminal starts a shell. Its menu starts another shell, for example fish, and sets the default shell.

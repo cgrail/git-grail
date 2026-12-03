@@ -102,6 +102,34 @@ struct ErrorView: View {
     }
 }
 
+/// The page above the terminal. The terminal keeps its height when the page changes; only a drag of the divider changes it.
+/// A VSplitView instead gave the terminal a new height each time you selected a page of another kind.
+struct TerminalBelow<Page: View>: View {
+    @ViewBuilder var page: Page
+    @AppStorage("terminalHeight") private var height = 220.0
+    @State private var dragStart: Double?
+
+    var body: some View {
+        GeometryReader { geo in
+            let maxHeight = max(100, geo.size.height - 200)  // the page keeps at least 200 points
+            VStack(spacing: 0) {
+                page.frame(maxHeight: .infinity)
+                Divider()
+                    .padding(.vertical, 3).contentShape(Rectangle()).padding(.vertical, -3)
+                    .onHover { $0 ? NSCursor.resizeUpDown.push() : NSCursor.pop() }
+                    .gesture(DragGesture(coordinateSpace: .global)
+                        .onChanged { drag in
+                            let start = dragStart ?? min(height, maxHeight)
+                            dragStart = start
+                            height = min(max(start - drag.translation.height, 100), maxHeight)
+                        }
+                        .onEnded { _ in dragStart = nil })
+                TerminalPane().frame(height: min(max(height, 100), maxHeight))
+            }
+        }
+    }
+}
+
 /// The shells of the selected worktree. For a project they are the shells of the main worktree.
 struct TerminalPane: View {
     @Environment(AppModel.self) private var model
