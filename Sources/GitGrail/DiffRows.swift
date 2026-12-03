@@ -89,6 +89,7 @@ struct IntegratedRow: View {
 struct DualPaneRow: View {
     let row: DiffRow
     let comment: (@MainActor (DiffAnchor, String) async -> Bool)?
+    let shift: CGFloat?  // how far the code of each side scrolls sideways; nil if the lines wrap
 
     var body: some View {
         if let line = row.left, line == row.right, line.kind != .context {
@@ -113,7 +114,12 @@ struct DualPaneRow: View {
         HStack(alignment: .top, spacing: 4) {
             if let comment { CommentButton(anchor: canComment ? line?.anchor : nil, comment: comment) }
             LineNumber(number)
-            if let line { CodeText(line: line).fixedSize(horizontal: false, vertical: true) }
+            if let line, let shift {
+                CodeText(line: line).fixedSize().offset(x: -shift)
+                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading).clipped()
+            } else if let line {
+                CodeText(line: line).fixedSize(horizontal: false, vertical: true)
+            }
         }
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)  // both sides get the same width
         .background(line?.background ?? Color.secondary.opacity(0.06))  // a side with no line is gray

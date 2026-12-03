@@ -25,6 +25,11 @@ struct DiffView: View {
     @AppStorage("hideWhitespace") private var hideWhitespace = false
     @AppStorage("wrapLines") private var wrap = false
     @State private var colored = (text: "", lines: [DiffLine]())  // the lines of `text` with their syntax colors
+    @State private var shift: CGFloat = 0  // how far both sides of the dual pane scroll sideways
+    @State private var maxShift: CGFloat = 0
+    @State private var width: CGFloat = 0
+    @State private var hovering = false
+    @State private var monitor: Any?
     static let maxLines = 20_000
     static let charWidth = ("M" as NSString).size(withAttributes: [.font: NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)]).width
 
@@ -32,10 +37,13 @@ struct DiffView: View {
         let lines = colored.text == text ? colored.lines : Array(Parse.diffLines(text).prefix(Self.maxLines))
         let code = lines.filter { $0.kind != .header }  // the file names are in the file list already
         let placed = Parse.place(reviewComments, in: text)
-        let axes: Axis.Set = wrap ? .vertical : [.vertical, .horizontal]
+        // The dual pane keeps the width of the view. Its two sides scroll sideways together, see `scroll`.
+        let axes: Axis.Set = wrap || style == .dualPane ? .vertical : [.vertical, .horizontal]
         // A lazy stack that scrolls sideways takes the width of its first rows, so the later rows wrap.
-        // It gets the width of the longest line (a tab counts as 4 characters) or of the view. The dual pane has it twice.
-        let longest = axes.contains(.horizontal) ? lines.map { $0.raw.utf8.reduce(0) { $0 + ($1 == 9 ? 4 : 1) } }.max() ?? 0 : 0
+        // It gets the width of the longest line (a tab counts as 4 characters) or of the view.
+        let longest = wrap ? 0 : lines.map { $0.raw.utf8.reduce(0) { $0 + ($1 == 9 ? 4 : 1) } }.max() ?? 0
+        // 16 is the padding, 64 the gutter of one side
+        let sideMax = max(0, CGFloat(longest) * Self.charWidth - ((width - 16) / 2 - 64))
         let fromGitHub = comment != nil  // the pull request diff comes from GitHub with all whitespace changes
         VStack(spacing: 0) {
             HStack {
@@ -69,7 +77,7 @@ struct DiffView: View {
                         }
                     case .dualPane:
                         ForEach(Parse.sideBySide(code)) { row in
-                            DualPaneRow(row: row, comment: comment).lineLimit(wrap ? nil : 1)
+                            DualPaneRow(row: row, comment: comment, shift: wrap ? nil : min(shift, sideMax)).lineLimit(wrap ? nil : 1)
                             thread(placed.lines, Set([row.left?.id, row.right?.id].compactMap { $0 }).sorted())
                         }
                     }
@@ -77,10 +85,13 @@ struct DiffView: View {
                 .textSelection(.enabled)
                 .containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in
                     // 16 is the padding, 120 the gutter
-                    max(width - 16, (CGFloat(longest) * Self.charWidth + 120) * (style == .dualPane ? 2 : 1))
+                    max(width - 16, style == .dualPane ? 0 : CGFloat(longest) * Self.charWidth + 120)
                 }
                 .padding(8)
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .onHover { hovering = $0 }
+            .onChange(of: sideMax, initial: true) { maxShift = $1 }
             .background(Color(nsColor: .textBackgroundColor))
             .overlay {
                 if text.isEmpty {
@@ -89,11 +100,22 @@ struct DiffView: View {
                 }
             }
         }
+        .onAppear { monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel, handler: scroll) }
+        .onDisappear { monitor.map(NSEvent.removeMonitor); monitor = nil }
         .task(id: text) {
+            shift = 0
             // The diff shows at once without colors. The colors come when tree-sitter is done.
             let (text, max) = (text, Self.maxLines)
             colored = (text, await Task.detached { Syntax.highlight(Array(Parse.diffLines(text).prefix(max))) }.value)
         }
+    }
+
+    /// A sideways scroll over the dual pane moves the code of both sides. A vertical scroll goes on to the scroll view.
+    private func scroll(_ event: NSEvent) -> NSEvent? {
+        guard hovering, style == .dualPane, !wrap, abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) else { return event }
+        let step: CGFloat = event.hasPreciseScrollingDeltas ? 1 : 10  // a mouse wheel counts in lines
+        shift = min(max(shift - event.scrollingDeltaX * step, 0), maxShift)
+        return nil
     }
 
     /// The review comments on the diff lines `ids`.
