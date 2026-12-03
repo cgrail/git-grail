@@ -46,9 +46,15 @@ public struct ShellTabs: Sendable {
         }
     }
 
-    /// The shells in the text of `/etc/shells`: one path on each line, and `#` starts a comment. Fish comes first.
+    /// Where Homebrew puts fish. Homebrew does not add it to `/etc/shells`.
+    public static let homebrewFish = ["/opt/homebrew/bin/fish", "/usr/local/bin/fish"]
+
+    /// The shells in the text of `/etc/shells` (one path on each line, `#` starts a comment), and fish from Homebrew.
+    /// Fish comes first, and each path shows once. The caller removes the paths that do not exist.
     public static func installed(_ text: String) -> [String] {
-        let shells = text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { $0.hasPrefix("/") }
+        let listed = text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { $0.hasPrefix("/") }
+        var seen = Set<String>()
+        let shells = (listed + homebrewFish).filter { seen.insert($0).inserted }
         return shells.filter(isFish) + shells.filter { !isFish($0) }
     }
 

@@ -97,7 +97,7 @@ The terminal shows below the page. It uses libghostty, the core of the Ghostty t
 - A worktree can have more than one shell. The bar above the terminal has a button for each shell. Select a button to show its shell.
   To close a shell, select its × or type `exit`.
 - To start a shell, select **+**. It starts the default shell. If fish is installed, fish is the default.
-  To start another shell, for example `fish`, open the menu next to **+**. The menu lists the shells in `/etc/shells`.
+  To start another shell, for example `fish`, open the menu next to **+**. The menu lists the shells in `/etc/shells`, and fish if Homebrew installed it.
 - To change the default shell, select **Default Shell** in the menu next to **+**. **Login Shell** is the shell of your user account.
 - To change the height of the terminal, drag the line above it. The terminal keeps this height for each page.
 - To show the terminal as a tab next to the page, select **View → Terminal Placement → Tab**.

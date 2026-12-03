@@ -23,5 +23,6 @@ import Testing
 
 @Test func listsTheInstalledShellsWithoutCommentsAndFishFirst() {
     let text = "# List of acceptable shells\n\n/bin/zsh\n  /opt/homebrew/bin/fish \n/bin/bash\n"
-    #expect(ShellTabs.installed(text) == ["/opt/homebrew/bin/fish", "/bin/zsh", "/bin/bash"])
+    #expect(ShellTabs.installed(text) == ["/opt/homebrew/bin/fish", "/usr/local/bin/fish", "/bin/zsh", "/bin/bash"])
+    #expect(ShellTabs.installed("/bin/zsh\n") == ["/opt/homebrew/bin/fish", "/usr/local/bin/fish", "/bin/zsh"])  // Homebrew fish is not in /etc/shells
 }
