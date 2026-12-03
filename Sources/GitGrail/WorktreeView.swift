@@ -90,9 +90,14 @@ struct WorktreeView: View {
             StatusIcon(state: s.state).font(.title)
             VStack(alignment: .leading, spacing: 2) {
                 Text(message(s, isMain: isMain)).font(.headline)
-                Text(isMain ? "Sync resets this worktree to \(p.base) every 90 seconds if it has no changes and no commits that are not on origin."
-                            : "\(s.ahead) ahead · \(s.behind) behind \(p.base)")
-                    .font(.caption).foregroundStyle(.secondary)
+                if isMain && p.mainHasChanges {
+                    Label("This worktree has changes or commits that are not on origin. Sync does not reset it to \(p.base).",
+                          systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.orange)
+                } else {
+                    Text(isMain ? "Sync resets this worktree to \(p.base) every 90 seconds if it has no changes and no commits that are not on origin."
+                                : "\(s.ahead) ahead · \(s.behind) behind \(p.base)")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
             Spacer()
             if !isMain && s.behind > 0 {

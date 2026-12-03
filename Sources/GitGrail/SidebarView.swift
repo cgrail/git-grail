@@ -87,6 +87,10 @@ struct SidebarView: View {
                 }
             }
             if let result = pr?.checkResult { CheckIcon(result: result) }
+            if wt.branch == p.main && p.mainHasChanges {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                    .help("The main worktree has changes or commits that are not on origin. Sync does not reset it.")
+            }
             Spacer()
             if wt.branch != p.main, let s { PushIcon(unpushed: s.unpushed) }
             if let n = s?.changedFiles, n > 0 {

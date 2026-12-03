@@ -59,6 +59,18 @@ import Testing
     #expect(s.state == .unknown)
 }
 
+@Test func localWorkIsChangesOrCommitsThatAreNotOnOrigin() {
+    var s = WorktreeStatus()
+    #expect(!s.hasLocalWork)
+    s.unpushed = 0
+    #expect(!s.hasLocalWork)
+    s.unpushed = 1
+    #expect(s.hasLocalWork)
+    s.unpushed = nil
+    s.changedFiles = 1
+    #expect(s.hasLocalWork)
+}
+
 @Test func actionLogKeepsEntriesNewestFirst() throws {
     let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".jsonl")
     defer { try? FileManager.default.removeItem(at: file) }

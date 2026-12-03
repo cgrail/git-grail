@@ -148,6 +148,9 @@ public struct WorktreeStatus: Sendable {
 
     public init() {}
 
+    /// True when the worktree has changes or commits that are not on origin. Then sync does not reset the main worktree.
+    public var hasLocalWork: Bool { changedFiles > 0 || (unpushed ?? 0) > 0 }
+
     public var state: SyncState {
         if error != nil { return .unknown }
         if conflict { return .conflict }

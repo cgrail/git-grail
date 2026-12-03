@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- If the main worktree has changes or commits that are not on origin, the sidebar and the page of the main worktree show a warning. The warning shows at once, not only after the next sync.
 - The History view can show a graph of the local branches. The **Branches** menu shows or hides each branch.
 - The worktree page has a **History** view. It lists the commits, and shows the changed files and the diff of the commit you select.
 - If `git` or `gh` is not installed, or gh or git has no login, the error says so and shows the command that fixes it. **Run in Terminal** runs the command in the terminal of the app.

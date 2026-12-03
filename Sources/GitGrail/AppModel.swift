@@ -10,11 +10,12 @@ struct Project: Identifiable {
     var status: [String: WorktreeStatus] = [:]
     var openPullRequests: [String: PullRequest] = [:]  // branch -> its open pull request
     var error: String?
-    var mainHasChanges = false
     var id: String { path }
     var name: String { Git.projectName(repo: path) }
     var base: String { "origin/\(main)" }
     var mainWorktree: Worktree? { worktrees.first { $0.branch == main } }
+    /// The status comes from each refresh, so the warning shows at once and not only after the next sync.
+    var mainHasChanges: Bool { mainWorktree.flatMap { status[$0.path] }?.hasLocalWork ?? false }
 
     /// The worst state of all worktrees, so a problem shows on the project row.
     var state: SyncState {
@@ -112,7 +113,7 @@ final class AppModel {
         guard var p = project(path) else { return }
         do {
             try await Git.fetch(repo: path)
-            if let main = p.mainWorktree { p.mainHasChanges = try await !Git.syncMain(main.path, main: p.main) }
+            if let main = p.mainWorktree { _ = try await Git.syncMain(main.path, main: p.main) }
             p.error = nil
             // gh fails for a repo that is not on GitHub. The pull request pane shows that error, so stay quiet here.
             for wt in (try? await Git.removeMerged(repo: path, main: p.main)) ?? [] {

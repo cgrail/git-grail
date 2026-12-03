@@ -84,7 +84,7 @@ The terminal shows below the page. It uses libghostty, the core of the Ghostty t
 
 Every 90 seconds the app runs `git fetch --prune origin` for each project.
 Then it runs `git reset --hard origin/main` in the main worktree.
-If the main worktree has changes or commits that are not on origin, the app does not reset it and shows a warning on the project page.
+If the main worktree has changes or commits that are not on origin, the app does not reset it. A warning shows in the sidebar, on the project page and on the page of the main worktree.
 So you can work in the main worktree.
 To move this work to a feature branch, select **Move to New Worktree…** next to the warning.
 The new branch starts at the main worktree and gets its changes and commits. Then the main worktree goes back to `origin/main`.
