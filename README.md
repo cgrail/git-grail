@@ -77,6 +77,8 @@ The app checks for conflicts with `git merge-tree`. It does not change your work
 - The worktree page lists the changed files. Select a file to see its diff.
 - Select the style of the diff above it. **Classic** shows the diff as git prints it. **Integrated** adds the line numbers.
   **Dual Pane** shows the old file on the left and the new file on the right. The app keeps the style you select.
+- **Integrated** and **Dual Pane** color the code of Swift, Java, JavaScript, TypeScript, JSON and XML files.
+  The app knows the language from the file extension. It uses tree-sitter on the lines of the diff, so it does not see the full file.
 - Clear the checkbox of a file to leave it out of the commit.
 - The reset button of a file removes its changes.
 - To ignore an untracked file, right-click it and select **Add to .gitignore**. The app adds the exact path to the `.gitignore` at the worktree root.

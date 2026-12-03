@@ -7,4 +7,10 @@ Todo
 - [x] the folder name for a workspace should have the repo name it. not in the tree, but only in the folder name. so for example `main` from the repo `git-grail` becomes `git-grail-main`
 - [x] allow to push from feature branch to other existing branch like main
 - [x] implement nicer diff view with dual pane view (old/new) and make it switchable (classic, dual pane, integrated). is there a library which even supports syntax highlighting for languages like json, js, ts, java, swift etc.
-- [ ] syntax highlighting in the diff: add a library to the app target? Proposal: HighlightSwift (highlight.js through JavaScriptCore, MIT, has json, js, ts, java, swift). Other choice: tree-sitter with Neon, more exact, but one grammar package per language.
+- [x] syntax highlighting in the diff: use tree-sitter with Neon and implement support for java, javascript, typescript, json, xml, swift
+- [ ] default checkout path is ~/Documents/git-grail/ - create the folder if it does not exist
+- [ ] allow option to start with main branch/checkout folder, do changes which are not overwriten. the app should check if main has changes or changed files and then don't do a git reset. allow something like create feature branch and worktree from current changes in main.
+- [ ] show status of which branch/worktree is already pushed and where a pr is already there, show the pr number as part of the label like `todo (4711)` and build status like ✅ or ❌
+- [ ] in the tree with worktrees show the 2 of the largest files which are changed so that it's simpler to see which branches contain which file changes. add an option in the menu to show/hide changed files
+- [ ] always show labels in the menu by default
+- [ ] show propper error messages if git cli, gh cli is not installed or login failed. show 

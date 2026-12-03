@@ -13,6 +13,7 @@ public struct DiffLine: Hashable, Sendable, Identifiable {
     public let old: Int?  // the line number in the old file
     public let new: Int?  // the line number in the new file
     public let text: String  // for code, the line without the "+", "-" or " " in front
+    public var tokens: [SyntaxToken] = []  // the syntax colors of `text`, from `Syntax.highlight`
 
     /// The line as the diff text has it.
     public var raw: String {

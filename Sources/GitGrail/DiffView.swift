@@ -22,10 +22,11 @@ struct DiffView: View {
     var reviewComments: [ReviewComment] = []
     var comment: (@MainActor (DiffAnchor, String) async -> Bool)?
     @AppStorage("diffStyle") private var style = DiffStyle.integrated
+    @State private var colored = (text: "", lines: [DiffLine]())  // the lines of `text` with their syntax colors
     static let maxLines = 20_000
 
     var body: some View {
-        let lines = Array(Parse.diffLines(text).prefix(Self.maxLines))
+        let lines = colored.text == text ? colored.lines : Array(Parse.diffLines(text).prefix(Self.maxLines))
         let code = lines.filter { $0.kind != .header }  // the file names are in the file list already
         let placed = Parse.place(reviewComments, in: text)
         let axes: Axis.Set = style == .dualPane ? .vertical : [.vertical, .horizontal]  // the dual pane wraps long lines
@@ -62,6 +63,11 @@ struct DiffView: View {
             }
             .background(Color(nsColor: .textBackgroundColor))
             .overlay { if text.isEmpty { Text("Select a file to see its diff").foregroundStyle(.secondary) } }
+        }
+        .task(id: text) {
+            // The diff shows at once without colors. The colors come when tree-sitter is done.
+            let (text, max) = (text, Self.maxLines)
+            colored = (text, await Task.detached { Syntax.highlight(Array(Parse.diffLines(text).prefix(max))) }.value)
         }
     }
 

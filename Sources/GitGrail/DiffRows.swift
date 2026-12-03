@@ -21,6 +21,32 @@ extension DiffLine {
         default: .clear
         }
     }
+
+    /// The code with its syntax colors.
+    var code: AttributedString {
+        var code = AttributedString(text.isEmpty ? " " : text)
+        for token in tokens {  // a later token is more exact, so its color wins
+            if let color = Self.color(of: token.name), let range = Range<AttributedString.Index>(token.range, in: code) {
+                code[range].foregroundColor = color
+            }
+        }
+        return code
+    }
+
+    /// The color of a tree-sitter capture name, for example "keyword" or "function.method".
+    static func color(of name: String) -> Color? {
+        if name.hasSuffix(".key") { return .indigo }  // a key in a JSON object
+        return switch name.prefix(while: { $0 != "." }) {
+        case "keyword", "conditional", "repeat", "include", "exception": .pink
+        case "string", "character", "escape": .orange
+        case "number", "float", "boolean", "constant": .purple
+        case "comment": .secondary
+        case "type", "constructor", "tag": .teal
+        case "function", "method": .blue
+        case "attribute", "property": .indigo
+        default: nil
+        }
+    }
 }
 
 extension View {
@@ -103,7 +129,7 @@ struct CodeText: View {
         case .added, .removed, .context:
             HStack(alignment: .top, spacing: 4) {
                 Text(String(line.raw.prefix(1))).foregroundStyle(line.color).textSelection(.disabled)
-                Text(line.text.isEmpty ? " " : line.text)
+                Text(line.code)
             }
             .codeFont()
         default:

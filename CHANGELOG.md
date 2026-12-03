@@ -6,6 +6,7 @@
 - The check list of a pull request is open if a check failed.
 - Suggest Message is off if the message box has text. Claude gets no tools for the suggestion.
 - The diff has three styles: Classic, Integrated with line numbers, and Dual Pane with the old and the new file side by side.
+- The Integrated and the Dual Pane diff color the code of Swift, Java, JavaScript, TypeScript, JSON and XML files.
 - Push can send a feature branch to another branch of origin, for example main. Git refuses if that would remove commits.
 - A new worktree folder starts with the repo name, for example `git-grail-main`. The sidebar still shows only the branch.
 - The About panel shows the version, the build number and the commit of the app.
