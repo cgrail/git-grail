@@ -63,7 +63,7 @@ Run the tests and see the coverage of each core file:
 
 ### Projects and worktrees
 
-- Add an existing repo with **+ → Add Existing Repo…**.
+- Add an existing repo with **+ → Add Existing Repo…**. The **+** button is above the sidebar.
 - To clone, select **+ → Clone from GitHub…**. The sheet lists your repos and the repos you contributed to in the last year. The repo with your newest change is at the top: your last push, a new repo, or your last commit, issue, pull request or review. Search the list, or type any `owner/name`. **Server** lists the GitHub servers that `gh auth status` shows a login for. Select a server, or type its host, for example `github.example.com`. To add a server, log in with `gh auth login --hostname <server>`.
 - The sidebar shows a tree: project → worktrees. Each row has a status icon, the number of changed files, and ↑ahead ↓behind.
   If the branch has an open pull request, its number follows the branch, for example `todo (4711)`. The check icon shows the result of its checks.
@@ -84,12 +84,26 @@ Run the tests and see the coverage of each core file:
 - One worktree always has the main branch. If no worktree has it, the app creates it: `git-grail-main` in the project folder of a clone, or `<repo>.worktrees/<repo>-main` for an added repo.
 - **New Worktree** creates a feature branch from `origin/main` in the worktrees folder.
   Type a short description, for example `Fix the login timeout`. The app makes the branch name `feature/fix-the-login-timeout` from it. You can change the name.
-- To remove a feature worktree, right-click it in the sidebar and select **Remove Worktree…**. The toolbar of the worktree page has the same button.
+- To remove a feature worktree, right-click it in the sidebar and select **Remove Worktree…**.
   The branch stays. If the worktree has changes, git refuses to remove it.
 
 ### Toolbar
 
-The toolbar buttons show their names next to the icons. To show only the icons, clear **View → Show Toolbar Labels**.
+Above the sidebar, **Sync** (the round arrow) starts a sync, and **+** adds a project.
+The toolbar of the page has the buttons of the page, for example **Open in VS Code** or **New Worktree**.
+These buttons show their names next to the icons. To show only the icons, clear **View → Show Toolbar Labels**.
+A feature worktree has **Push** and **Pull Request** next to **Rebase on main**, at the top of its page.
+**Terminal** is at the bottom right of the window.
+
+The menus have the other actions:
+
+| Menu item | Shortcut | Action |
+|-----------|----------|--------|
+| **Edit → Undo All Changes** | ⌥⌘Z | Removes all changes of the selected worktree |
+| **Edit → Redo Changes** | ⇧⌥⌘Z | Brings back the last removed changes |
+| **View → Show Pull Request** | | Shows or hides the pull request pane |
+| **View → Show Action Log** | ⌥⌘L | Shows or hides the action log |
+| **Git → Push** | ⇧⌘P | Pushes the selected feature branch |
 
 ### Terminal
 
@@ -103,7 +117,7 @@ The terminal shows below the page. It uses libghostty, the core of the Ghostty t
 - To change the default shell, select **Default Shell** in the menu next to **+**. **Login Shell** is the shell of your user account.
 - To change the height of the terminal, drag the line above it. The terminal keeps this height for each page.
 - To show the terminal as a tab next to the page, select **View → Terminal Placement → Tab**.
-- To show or hide the terminal, select **Terminal** in the toolbar, or **View → Show Terminal** (⌃`).
+- To show or hide the terminal, select **Terminal** at the bottom right of the window, or **View → Show Terminal** (⌃`).
 
 ### Sync
 
@@ -116,7 +130,7 @@ The new branch starts at the main worktree and gets its changes and commits. The
 **New Worktree** shows the same option as **Take the changes of the main worktree**.
 Then the app removes the worktree and the branch of each merged pull request, local and on origin.
 If a worktree has changes or commits that are not in the pull request, the app keeps it, so no work gets lost.
-**Sync** in the toolbar (⇧⌘R) starts a sync at once. ⌘R refreshes the selected project.
+**Sync** above the sidebar, or **Git → Sync All Now** (⇧⌘R), starts a sync at once. ⌘R refreshes the selected project.
 
 ### Status
 
@@ -148,15 +162,15 @@ The app checks for conflicts with `git merge-tree`. It does not change your work
 - To ignore an untracked file, right-click it and select **Add to .gitignore**. The app adds the exact path to the `.gitignore` at the worktree root.
 - **Suggest Message** sends the diff of the files in the commit to `claude -p`, with no tools. The answer goes into the commit message box. Change it if you want, then commit.
   If the message box has text, **Suggest Message** is off.
-- **Undo All** removes all changes of the worktree. **Redo** brings back the last removed changes.
+- **Edit → Undo All Changes** (⌥⌘Z) removes all changes of the worktree. **Edit → Redo Changes** (⇧⌥⌘Z) brings back the last removed changes.
   Undo and reset save the changes with `git stash`, so Redo can always restore them.
-- **Push** runs `git push -u origin HEAD`.
+- **Push** runs `git push -u origin HEAD`. It is next to **Rebase on main**, and in the menu as **Git → Push** (⇧⌘P).
   To push the branch to another branch of origin, for example `main`, select it in the menu of **Push**. The app asks first.
   Git refuses if the other branch has commits that your branch does not have.
 
 ### Pull requests
 
-- The pull request pane is on the right of a feature worktree. **Pull Request** in the toolbar shows or hides it.
+- The pull request pane is on the right of a feature worktree. **Pull Request** next to **Push**, or **View → Show Pull Request**, shows or hides it.
 - If the branch has no pull request, **Create Pull Request** pushes and runs `gh pr create --fill`.
   If the branch has a description, the description is the title of the pull request.
 - Under the title, the pane shows the state of the pull request: draft, review, conflicts with main, and the checks.
@@ -174,5 +188,5 @@ The app checks for conflicts with `git merge-tree`. It does not change your work
 
 ### Action log
 
-The **Action Log** button shows each action you did, with its result.
+**View → Show Action Log** (⌥⌘L) shows each action you did, with its result.
 The app keeps the last 500 entries in `~/Library/Application Support/GitGrail/actions.jsonl`.

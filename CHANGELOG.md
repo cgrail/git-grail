@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The toolbar has fewer buttons. **Sync** and **+** are above the sidebar. **Push** and **Pull Request** are next to **Rebase on main**.
+- **Terminal** is at the bottom right of the window.
+- The menus have the actions that left the toolbar: **Edit → Undo All Changes** (⌥⌘Z), **Edit → Redo Changes** (⇧⌥⌘Z), **View → Show Action Log** (⌥⌘L), **View → Show Pull Request** and **Git → Push** (⇧⌘P).
+- To remove a worktree, right-click it in the sidebar. The worktree page no longer has **Remove Worktree**.
 - In Dual Pane, the color of each side fills the full height of the row. If a line wraps, the other side has no white gaps.
 - In Dual Pane without wrap, a scroll bar below the diff moves the code of both sides sideways. The lines start at the left edge of the diff, also with **Wrap Lines**.
 - You can remove a feature worktree from its right-click menu in the sidebar. The branch stays.

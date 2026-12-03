@@ -26,7 +26,7 @@ struct FilesPane: View {
                         Spacer()
                         Button { Task { await model.resetFile(wt, f) } } label: { Image(systemName: "arrow.uturn.backward") }
                             .buttonStyle(.borderless)
-                            .help("Reset this file. Redo brings it back.")
+                            .help("Reset this file. Edit → Redo Changes brings it back.")
                     }
                     .tag(f.path)
                     .contextMenu {
