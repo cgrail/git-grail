@@ -147,6 +147,31 @@ struct Fixture {
     #expect(f.read(f.repo, "a.txt") == "local\n")
 }
 
+@Test func syncKeepsLocalCommitsOfMain() async throws {
+    let f = try await Fixture()
+    try await f.commit(f.repo, "a.txt", "local commit\n")
+    #expect(try await Git.syncMain(f.repo, main: "main") == false)
+    #expect(f.read(f.repo, "a.txt") == "local commit\n")
+}
+
+@Test func moveToWorktreeTakesChangesAndCommitsOfMain() async throws {
+    let f = try await Fixture()
+    try await f.commit(f.repo, "a.txt", "local commit\n")
+    try f.write(f.repo, "a.txt", "changed\n")
+    try f.write(f.repo, "new.txt", "untracked\n")
+    _ = try await f.feature("taken")  // the branch exists, so the move must fail
+    await #expect(throws: ShellError.self) { try await Git.moveToWorktree(repo: f.repo, from: f.repo, branch: "taken", main: "main") }
+    #expect(f.read(f.repo, "new.txt") == "untracked\n")  // a failed move gives the changes back
+
+    let wt = try await Git.moveToWorktree(repo: f.repo, from: f.repo, branch: "feat/moved", main: "main", description: "Move it")
+    #expect(f.read(wt, "a.txt") == "changed\n")
+    #expect(f.read(wt, "new.txt") == "untracked\n")
+    #expect(await Git.status(wt, base: "origin/main").ahead == 1)
+    #expect(try await Git.changes(f.repo).isEmpty)
+    #expect(f.read(f.repo, "a.txt") == "one\n")
+    #expect(try await Git.syncMain(f.repo, main: "main"))
+}
+
 @Test func commitLeavesExcludedFilesOut() async throws {
     let f = try await Fixture()
     let wt = try await f.feature()

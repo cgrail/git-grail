@@ -29,14 +29,20 @@ struct NewWorktreeSheet: View {
     let project: String
     @State private var description = ""
     @State private var branch = ""
+    @State private var fromMain = true
 
     var body: some View {
+        let p = model.project(project)
+        let takeMain = fromMain && p?.mainHasChanges == true
         Form {
-            Text("New worktree for \(model.project(project)?.name ?? project)").font(.headline)
+            Text("New worktree for \(p?.name ?? project)").font(.headline)
             TextField("Description", text: $description, prompt: Text("Fix the login timeout"))
                 .onChange(of: description) { branch = Parse.branchName(description) }
             TextField("Branch", text: $branch, prompt: Text("feature/fix-the-login-timeout"))
-            Text("A new branch starts at origin/\(model.project(project)?.main ?? "main"). An existing branch is checked out. The description becomes the title of the pull request.")
+            if p?.mainHasChanges == true { Toggle("Take the changes of the main worktree", isOn: $fromMain) }
+            Text(takeMain
+                 ? "The new branch starts at the main worktree and gets its changes and commits. Then the main worktree goes back to origin/\(p?.main ?? "main"). The description becomes the title of the pull request."
+                 : "A new branch starts at origin/\(p?.main ?? "main"). An existing branch is checked out. The description becomes the title of the pull request.")
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding()
@@ -48,7 +54,7 @@ struct NewWorktreeSheet: View {
                     let name = branch.trimmingCharacters(in: .whitespaces)
                     let text = description.trimmingCharacters(in: .whitespaces)
                     dismiss()
-                    Task { await model.addWorktree(project: project, branch: name, description: text) }
+                    Task { await model.addWorktree(project: project, branch: name, description: text, fromMain: takeMain) }
                 }
                 .disabled(branch.trimmingCharacters(in: .whitespaces).isEmpty)
             }

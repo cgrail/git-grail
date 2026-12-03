@@ -14,8 +14,12 @@ struct ProjectView: View {
                     Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
                 }
                 if p.mainHasChanges {
-                    Label("The main worktree has changes. Sync does not reset it until you remove them.",
-                          systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                    HStack {
+                        Label("The main worktree has changes or commits that are not on origin. Sync does not reset it.",
+                              systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                        Spacer()
+                        Button("Move to New Worktree…") { newWorktreeFor = path }
+                    }
                 }
                 ForEach(p.worktrees) { wt in
                     let s = p.status[wt.path]

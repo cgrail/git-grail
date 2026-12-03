@@ -77,7 +77,7 @@ struct WorktreeView: View {
             StatusIcon(state: s.state).font(.title)
             VStack(alignment: .leading, spacing: 2) {
                 Text(message(s, isMain: isMain)).font(.headline)
-                Text(isMain ? "Sync resets this worktree to \(p.base) every 90 seconds."
+                Text(isMain ? "Sync resets this worktree to \(p.base) every 90 seconds if it has no changes and no commits that are not on origin."
                             : "\(s.ahead) ahead · \(s.behind) behind \(p.base)")
                     .font(.caption).foregroundStyle(.secondary)
             }

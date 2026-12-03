@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Sync does not reset the main worktree if it has commits that are not on origin.
+- If the main worktree has changes, **New Worktree** can take them. The new branch gets the changes and the commits of main, and main goes back to origin.
 - A clone goes to `~/Documents/git-grail` by default. The app creates the folder if it does not exist.
 - Each sync removes the worktree and the branch of a merged pull request, local and on origin. It keeps a worktree with work that is not in the pull request.
 - The check list of a pull request is open if a check failed.

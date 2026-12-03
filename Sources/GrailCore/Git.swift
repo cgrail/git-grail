@@ -95,6 +95,25 @@ public enum Git {
         return path
     }
 
+    /// Moves the changes and the local commits of the main worktree `mainWt` to the new branch `branch` in a new worktree.
+    /// Then it resets the main worktree to `origin/<main>`. If the new worktree fails, the changes go back to the main worktree.
+    public static func moveToWorktree(repo: String, from mainWt: String, branch: String, main: String, description: String = "") async throws -> String {
+        let head = try await git(["rev-parse", "HEAD"], mainWt).trimmingCharacters(in: .whitespacesAndNewlines)
+        let dirty = try await !changes(mainWt).isEmpty
+        if dirty { try await git(["stash", "push", "-u", "-q", "-m", "git-grail: move to \(branch)"], mainWt) }
+        let path = worktreeFolder(repo: repo) + "/" + folderName(repo: repo, branch: branch)
+        do {
+            try await worktreeAdd(["-b", branch, path, head], path: path, repo: repo)
+        } catch {
+            if dirty { try await git(["stash", "pop", "-q"], mainWt) }
+            throw error
+        }
+        if dirty { try await git(["stash", "pop", "-q"], path) }
+        if !description.isEmpty { try await git(["config", "branch.\(branch).description", description], repo) }
+        try await git(["reset", "--hard", "-q", "origin/\(main)"], mainWt)
+        return path
+    }
+
     /// Removes a worktree. Git refuses if the worktree has changes, so no work gets lost.
     public static func removeWorktree(repo: String, path: String) async throws {
         try await git(["worktree", "remove", path], repo)
@@ -165,10 +184,12 @@ public enum Git {
 
     // MARK: Actions
 
-    /// Resets the main worktree to `origin/<main>`. Skips the reset if the worktree has changes.
-    /// Returns false when it skipped.
+    /// Resets the main worktree to `origin/<main>`. Skips the reset if the worktree has changes
+    /// or commits that are not on origin, so no work gets lost. Returns false when it skipped.
     public static func syncMain(_ wt: String, main: String) async throws -> Bool {
-        guard try await changes(wt).isEmpty else { return false }
+        guard try await changes(wt).isEmpty,
+              try await git(["rev-list", "--count", "origin/\(main)..HEAD"], wt).trimmingCharacters(in: .whitespacesAndNewlines) == "0"
+        else { return false }
         try await git(["reset", "--hard", "-q", "origin/\(main)"], wt)
         return true
     }

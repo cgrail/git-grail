@@ -57,7 +57,11 @@ Run the tests and see the coverage of each core file:
 
 Every 90 seconds the app runs `git fetch --prune origin` for each project.
 Then it runs `git reset --hard origin/main` in the main worktree.
-If the main worktree has changes, the app does not reset it and shows a warning on the project page.
+If the main worktree has changes or commits that are not on origin, the app does not reset it and shows a warning on the project page.
+So you can work in the main worktree.
+To move this work to a feature branch, select **Move to New Worktree…** next to the warning.
+The new branch starts at the main worktree and gets its changes and commits. Then the main worktree goes back to `origin/main`.
+**New Worktree** shows the same option as **Take the changes of the main worktree**.
 Then the app removes the worktree and the branch of each merged pull request, local and on origin.
 If a worktree has changes or commits that are not in the pull request, the app keeps it, so no work gets lost.
 **Sync** in the toolbar (⇧⌘R) starts a sync at once. ⌘R refreshes the selected project.
