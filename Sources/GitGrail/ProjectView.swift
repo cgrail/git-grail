@@ -42,6 +42,7 @@ struct ProjectView: View {
             .navigationSubtitle(p.path)
             .toolbar {
                 Button { newWorktreeFor = path } label: { Label("New Worktree", systemImage: "plus.rectangle.on.folder") }
+                    .toolbarLabels()
             }
         }
     }

@@ -57,6 +57,10 @@ Run the tests and see the coverage of each core file:
 - **New Worktree** creates a feature branch from `origin/main` in the worktrees folder.
   Type a short description, for example `Fix the login timeout`. The app makes the branch name `feature/fix-the-login-timeout` from it. You can change the name.
 
+### Toolbar
+
+The toolbar buttons show their names next to the icons. To show only the icons, clear **View → Show Toolbar Labels**.
+
 ### Sync
 
 Every 90 seconds the app runs `git fetch --prune origin` for each project.

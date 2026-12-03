@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The toolbar buttons show their names next to the icons. **View → Show Toolbar Labels** turns the names off.
 - Under each worktree, the sidebar shows the two files with the most changed lines. **View → Show Changed Files** shows or hides them.
 - The sidebar shows the number of the open pull request after the branch, for example `todo (4711)`, and the result of its checks.
 - The sidebar shows if a branch is pushed, has commits that are not pushed, or is not on origin.

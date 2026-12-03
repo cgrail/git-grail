@@ -6,6 +6,7 @@ import SwiftUI
 struct GitGrailApp: App {
     @State private var model = AppModel()
     @AppStorage("showChangedFiles") private var showChangedFiles = true
+    @AppStorage("showToolbarLabels") private var showToolbarLabels = true
 
     init() {
         // Needed when the binary runs outside an app bundle, for example from `swift run`.
@@ -23,6 +24,7 @@ struct GitGrailApp: App {
             }
             CommandGroup(after: .sidebar) {
                 Toggle("Show Changed Files", isOn: $showChangedFiles)
+                Toggle("Show Toolbar Labels", isOn: $showToolbarLabels)
             }
             CommandGroup(after: .newItem) {
                 Button("Add Project…") { addProjectPanel(model) }.keyboardShortcut("o")
@@ -32,6 +34,19 @@ struct GitGrailApp: App {
                 Button("Sync All Now") { Task { await model.syncAll() } }.keyboardShortcut("r", modifiers: [.command, .shift])
             }
         }
+    }
+}
+
+extension View {
+    /// Shows the title next to the icon of a toolbar button, if View → Show Toolbar Labels is on.
+    func toolbarLabels() -> some View { modifier(ToolbarLabels()) }
+}
+
+struct ToolbarLabels: ViewModifier {
+    @AppStorage("showToolbarLabels") private var show = true
+
+    func body(content: Content) -> some View {
+        if show { content.labelStyle(.titleAndIcon) } else { content.labelStyle(.iconOnly) }
     }
 }
 
@@ -70,7 +85,7 @@ struct ContentView: View {
         }
         .inspector(isPresented: $showLog) { LogView().inspectorColumnWidth(min: 260, ideal: 340) }
         .toolbar {
-            ToolbarItemGroup {
+            ToolbarItemGroup { Group {
                 if model.busy || model.syncing { ProgressView().controlSize(.small) }
                 Button { Task { await model.syncAll() } } label: { Label("Sync", systemImage: "arrow.triangle.2.circlepath") }
                     .help(model.lastSync.map { "Last sync: \($0.formatted(date: .omitted, time: .standard))" } ?? "Sync")
@@ -79,7 +94,7 @@ struct ContentView: View {
                     Button("Clone from GitHub…") { showClone = true }
                 } label: { Label("Add Project", systemImage: "plus") }
                 Button { showLog.toggle() } label: { Label("Action Log", systemImage: "list.bullet.rectangle") }
-            }
+            }.toolbarLabels() }
         }
         .sheet(isPresented: $showClone) { CloneSheet() }
         .sheet(item: $newWorktreeFor) { NewWorktreeSheet(project: $0) }

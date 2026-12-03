@@ -108,7 +108,7 @@ struct WorktreeView: View {
 
     @ToolbarContentBuilder
     private func actions(_ p: Project, _ w: Worktree, _ s: WorktreeStatus, isMain: Bool) -> some ToolbarContent {
-        ToolbarItemGroup {
+        ToolbarItemGroup { Group {
             Button { Task { await model.undoAll(wt) } } label: { Label("Undo All", systemImage: "arrow.uturn.backward") }
                 .help("Remove all changes. Redo brings them back.")
                 .disabled(s.changedFiles == 0 || model.busy)
@@ -133,6 +133,6 @@ struct WorktreeView: View {
                 Button(role: .destructive) { confirmRemove = true } label: { Label("Remove Worktree", systemImage: "trash") }
                     .disabled(wt == p.path || model.busy)
             }
-        }
+        }.toolbarLabels() }
     }
 }
