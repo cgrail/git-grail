@@ -51,6 +51,10 @@ final class AppModel {
     var pullRequestFiles: [String: [FileDiff]] = [:]  // worktree path -> the files of its pull request
     var reviewComments: [String: [ReviewComment]] = [:]  // worktree path -> the review comments of its pull request
     var selectedPullRequestFile: String?
+    var history: [Commit] = []  // the commits of the selected worktree
+    var selectedCommit: String?
+    var commitFiles: [FileDiff] = []  // the changed files of the selected commit
+    var selectedCommitFile: String?
     var busy = false
     var syncing = false
     var lastSync: Date?

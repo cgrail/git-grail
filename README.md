@@ -107,6 +107,8 @@ The app checks for conflicts with `git merge-tree`. It does not change your work
 ### Files, diff and commit
 
 - The worktree page lists the changed files. Select a file to see its diff.
+- Select **History** above the file list to see the commits of the worktree, newest first. Select a commit to see its changed files. Select a file to see its diff.
+  A merge commit shows the changes that it brought in. The list shows the last 1000 commits.
 - Select the style of the diff above it. **Classic** shows the diff as git prints it. **Integrated** adds the line numbers.
   **Dual Pane** shows the old file on the left and the new file on the right. The app keeps the style you select.
 - **Integrated** and **Dual Pane** color the code of Swift, Java, JavaScript, TypeScript, JSON and XML files.

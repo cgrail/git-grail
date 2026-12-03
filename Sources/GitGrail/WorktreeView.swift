@@ -1,13 +1,18 @@
 import GrailCore
 import SwiftUI
 
+/// What the file list of a worktree shows.
+enum FilesMode {
+    case changes, history, pullRequest
+}
+
 /// One worktree: its state against main, its commits ahead, the changed files and their diff.
 struct WorktreeView: View {
     @Environment(AppModel.self) private var model
     let wt: String
     @State private var confirmRemove = false
     @AppStorage("showPullRequest") private var showPullRequest = true
-    @State private var showPullRequestFiles = false
+    @State private var mode = FilesMode.changes
     @State private var pushTarget: String?  // another branch of origin to push to, after the user confirms
 
     var body: some View {
@@ -15,6 +20,7 @@ struct WorktreeView: View {
             let s = p.status[wt] ?? WorktreeStatus()
             let isMain = w.branch == p.main
             let pr = isMain ? nil : model.pullRequests[wt]?.pr
+            let shown = pr == nil && mode == .pullRequest ? FilesMode.changes : mode
             VStack(spacing: 0) {
                 header(p, s, isMain: isMain)
                     .confirmationDialog("Push \(w.name) to \(pushTarget ?? "")?",
@@ -33,26 +39,33 @@ struct WorktreeView: View {
                 Divider()
                 HSplitView {
                     VStack(spacing: 0) {
-                        if pr != nil {
-                            Picker("Files", selection: $showPullRequestFiles) {
-                                Text("Changes").tag(false)
-                                Text("Pull Request").tag(true)
-                            }
-                            .pickerStyle(.segmented).labelsHidden().padding(6)
+                        Picker("Files", selection: $mode) {
+                            Text("Changes").tag(FilesMode.changes)
+                            Text("History").tag(FilesMode.history)
+                            if pr != nil { Text("Pull Request").tag(FilesMode.pullRequest) }
                         }
-                        if let pr, showPullRequestFiles { PullRequestFiles(wt: wt, pr: pr) } else { FilesPane(wt: wt) }
+                        .pickerStyle(.segmented).labelsHidden().padding(6)
+                        switch shown {
+                        case .changes: FilesPane(wt: wt)
+                        case .history: HistoryPane(wt: wt, head: w.head)
+                        case .pullRequest: if let pr { PullRequestFiles(wt: wt, pr: pr) }
+                        }
                     }
                     .frame(minWidth: 240, idealWidth: 320, maxWidth: 500)
-                    if pr != nil && showPullRequestFiles {
-                        let path = model.selectedPullRequestFile ?? ""
-                        DiffView(text: model.pullRequestFiles[wt]?.first(where: { $0.path == path })?.diff ?? "",
-                                 reviewComments: model.reviewComments[wt]?.filter { $0.path == path } ?? []) {
-                            await model.commentLine(wt, path: path, $0, $1)
+                    Group {
+                        switch shown {
+                        case .changes: DiffView(text: model.diff)
+                        case .history:
+                            DiffView(text: model.commitFiles.first { $0.path == model.selectedCommitFile }?.diff ?? "")
+                        case .pullRequest:
+                            let path = model.selectedPullRequestFile ?? ""
+                            DiffView(text: model.pullRequestFiles[wt]?.first(where: { $0.path == path })?.diff ?? "",
+                                     reviewComments: model.reviewComments[wt]?.filter { $0.path == path } ?? []) {
+                                await model.commentLine(wt, path: path, $0, $1)
+                            }
                         }
-                        .frame(minWidth: 300, maxWidth: .infinity)
-                    } else {
-                        DiffView(text: model.diff).frame(minWidth: 300, maxWidth: .infinity)
                     }
+                    .frame(minWidth: 300, maxWidth: .infinity)
                     if !isMain && showPullRequest {
                         PullRequestPane(wt: wt, canCreate: s.ahead > 0).frame(minWidth: 320, idealWidth: 480, maxWidth: .infinity)
                     }

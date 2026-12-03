@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The worktree page has a **History** view. It lists the commits, and shows the changed files and the diff of the commit you select.
 - If `git` or `gh` is not installed, or gh or git has no login, the error says so and shows the command that fixes it. **Run in Terminal** runs the command in the terminal of the app.
 - A terminal shows below the page. Each worktree has its own shell, which keeps running when you select another worktree. **View → Terminal Placement** moves the terminal into a tab. **View → Show Terminal** (⌃`) shows or hides it.
 - The toolbar buttons show their names next to the icons. **View → Show Toolbar Labels** turns the names off.
