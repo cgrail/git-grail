@@ -6,6 +6,7 @@ struct Project: Identifiable {
     let path: String
     var main = "main"
     var worktrees: [Worktree] = []
+    var branches: [String] = []  // the branches of origin
     var status: [String: WorktreeStatus] = [:]
     var error: String?
     var mainHasChanges = false
@@ -46,6 +47,9 @@ final class AppModel {
     var diff = ""
     var excluded: [String: Set<String>] = [:]  // worktree path -> files to leave out of the commit
     var pullRequests: [String: PullRequestInfo] = [:]  // worktree path -> its pull request
+    var pullRequestFiles: [String: [FileDiff]] = [:]  // worktree path -> the files of its pull request
+    var reviewComments: [String: [ReviewComment]] = [:]  // worktree path -> the review comments of its pull request
+    var selectedPullRequestFile: String?
     var busy = false
     var syncing = false
     var lastSync: Date?
@@ -95,19 +99,14 @@ final class AppModel {
         lastSync = .now
     }
 
-    /// Fetches, resets the main worktree to origin, removes merged worktrees, and loads the status of all worktrees.
-    func sync(_ path: String) async {
+    /// Fetches, resets the main worktree to origin, and loads the status of all worktrees.
+    private func sync(_ path: String) async {
         if project(path)?.worktrees.isEmpty ?? false { await refresh(path) }
         guard var p = project(path) else { return }
         do {
             try await Git.fetch(repo: path)
             if let main = p.mainWorktree { p.mainHasChanges = try await !Git.syncMain(main.path, main: p.main) }
             p.error = nil
-            // gh fails for a repo that is not on GitHub. The pull request pane shows that error, so stay quiet here.
-            for wt in (try? await Git.removeMerged(repo: path, main: p.main)) ?? [] {
-                record("Remove merged worktree and branch", "\(p.name) / \(wt.name)", ok: true, wt.path)
-                if selectedWorktree == wt.path { selection = .project(path) }
-            }
         } catch {
             p.error = "\(error)"
         }
@@ -124,6 +123,7 @@ final class AppModel {
                 record("Create main worktree", p.name, ok: true, wt.path)
             }
             p.worktrees = try await Git.worktrees(repo: path)
+            p.branches = try await Git.remoteBranches(repo: path)
             let (wts, base) = (p.worktrees, p.base)
             p.status = await withTaskGroup(of: (String, WorktreeStatus).self) { g in
                 for wt in wts { g.addTask { (wt.path, await Git.status(wt.path, base: base)) } }
@@ -176,6 +176,27 @@ final class AppModel {
             pullRequests[wt] = PullRequestInfo(pr: try await Git.pullRequest(wt))
         } catch {
             pullRequests[wt] = PullRequestInfo(error: "\(error)")
+        }
+    }
+
+    /// Loads the diff of the pull request from GitHub, one entry per file.
+    func loadPullRequestDiff(_ wt: String) async {
+        do {
+            let files = try await Git.pullRequestDiff(wt)
+            pullRequestFiles[wt] = files
+            if !files.contains(where: { $0.path == selectedPullRequestFile }) { selectedPullRequestFile = files.first?.path }
+        } catch {
+            fail("Load pull request diff", worktree(wt).map { "\($0.0.name) / \($0.1.name)" } ?? wt, error)
+        }
+    }
+
+    /// Loads the review comments of the pull request from GitHub.
+    func loadReviewComments(_ wt: String) async {
+        guard let pr = pullRequests[wt]?.pr else { return }
+        do {
+            reviewComments[wt] = try await Git.reviewComments(wt, pr: pr)
+        } catch {
+            fail("Load review comments", worktree(wt).map { "\($0.0.name) / \($0.1.name)" } ?? wt, error)
         }
     }
 

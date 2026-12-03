@@ -35,8 +35,8 @@ public enum Git {
     // MARK: Layout
 
     /// The repo folder of a clone. A clone uses this layout:
-    /// `<project>/sparse-checkout` holds the repo with no files, `<project>/main` is the main worktree,
-    /// and `<project>/worktrees/<branch>` are the feature worktrees.
+    /// `<project>/sparse-checkout` holds the repo with no files, `<project>/<project>-main` is the main worktree,
+    /// and `<project>/worktrees/<project>-<branch>` are the feature worktrees.
     static let hub = "sparse-checkout"
 
     /// True when `repo` is the hub of a clone. An added repo keeps the old layout with `<repo>.worktrees` next to it.
@@ -46,6 +46,12 @@ public enum Git {
     public static func projectName(repo: String) -> String {
         let url = URL(fileURLWithPath: repo)
         return (isHub(repo) ? url.deletingLastPathComponent() : url).lastPathComponent
+    }
+
+    /// The folder name of a worktree: the project name and the branch, for example `git-grail-main`.
+    /// So the name shows the repo, for example in the title of an editor window.
+    static func folderName(repo: String, branch: String) -> String {
+        projectName(repo: repo) + "-" + branch.replacingOccurrences(of: "/", with: "-")
     }
 
     /// The folder that holds the feature worktrees.
@@ -72,16 +78,16 @@ public enum Git {
     @discardableResult
     public static func ensureMainWorktree(repo: String, main: String) async throws -> Worktree {
         if let wt = try await worktrees(repo: repo).first(where: { $0.branch == main }) { return wt }
-        let path = isHub(repo) ? URL(fileURLWithPath: repo).deletingLastPathComponent().appendingPathComponent("main").path
-                               : worktreeFolder(repo: repo) + "/" + main
+        let folder = isHub(repo) ? URL(fileURLWithPath: repo).deletingLastPathComponent().path : worktreeFolder(repo: repo)
+        let path = folder + "/" + folderName(repo: repo, branch: main)
         try await worktreeAdd([path, main], path: path, repo: repo)
         return try await worktrees(repo: repo).first { $0.branch == main }!
     }
 
     /// Adds a feature worktree. A new branch starts at `origin/<main>`.
-    /// A `description` goes to the branch description in git. The pull request gets it as its title.
+    /// Git keeps the description in `branch.<branch>.description`. It becomes the title of the pull request.
     public static func addWorktree(repo: String, branch: String, main: String, description: String = "") async throws -> String {
-        let path = worktreeFolder(repo: repo) + "/" + branch.replacingOccurrences(of: "/", with: "-")
+        let path = worktreeFolder(repo: repo) + "/" + folderName(repo: repo, branch: branch)
         let exists = (try? await git(["rev-parse", "--verify", "-q", "refs/heads/\(branch)"], repo)) != nil
         let args = exists ? [path, branch] : ["--no-track", "-b", branch, path, "origin/\(main)"]
         try await worktreeAdd(args, path: path, repo: repo)
@@ -107,14 +113,17 @@ public enum Git {
         return path
     }
 
-    /// Your own repos on the GitHub server `host`, newest first.
-    public static func listRepos(host: String = "github.com") async throws -> [RemoteRepo] {
-        let fields = "nameWithOwner,description,isPrivate"
-        let out = try await Shell.run("gh", ["repo", "list", "--limit", "1000", "--json", fields], in: "/", env: ["GH_HOST": host])
-        return try Parse.repos(out)
+    /// The GitHub servers that gh has a login for, for example "github.com".
+    public static func servers() async throws -> [String] {
+        try Parse.servers(try await Shell.run(ghTool, ["auth", "status", "--json", "hosts"], in: "/"))
     }
 
     // MARK: Worktree status
+
+    /// The branch of the worktree, or "" when HEAD is detached.
+    static func currentBranch(_ wt: String) async throws -> String {
+        try await git(["branch", "--show-current"], wt).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 
     public static func changes(_ wt: String) async throws -> [FileChange] {
         Parse.status(try await git(["status", "--porcelain=v1", "-z", "--untracked-files=all"], wt))
@@ -133,8 +142,9 @@ public enum Git {
             s.changedFiles = try await files.count
             s.redoCount = try await redo.count
             if s.ahead > 0 && s.behind > 0 {
-                // merge-tree checks the merge in memory: exit 1 means a conflict, the worktree stays as it is.
-                let r = try await Shell.exec("git", ["merge-tree", "--write-tree", "--quiet", "HEAD", base], in: wt)
+                // merge-tree merges without the worktree: exit 1 means a conflict, the worktree stays as it is.
+                // No --quiet: it needs git 2.44, and the app supports git 2.38 and later.
+                let r = try await Shell.exec("git", ["merge-tree", "--write-tree", "HEAD", base], in: wt)
                 s.conflict = r.code == 1
             }
         } catch {
@@ -196,6 +206,21 @@ public enum Git {
 
     public static func push(_ wt: String) async throws {
         try await git(["push", "-u", "origin", "HEAD"], wt)
+    }
+
+    /// The branches of origin from the last fetch, for example "main".
+    public static func remoteBranches(repo: String) async throws -> [String] {
+        try await git(["for-each-ref", "--format=%(refname:strip=3)", "refs/remotes/origin"], repo)
+            .split(separator: "\n").map(String.init).filter { $0 != "HEAD" }
+    }
+
+    /// Pushes the commits of the worktree to the existing branch `target` of origin, for example "main".
+    /// Git refuses when `target` has commits that the worktree does not have, so no work gets lost.
+    public static func push(_ wt: String, to target: String) async throws {
+        guard (try? await git(["rev-parse", "--verify", "-q", "refs/remotes/origin/\(target)"], wt)) != nil else {
+            throw ShellError(command: "push", code: 1, output: "origin has no branch \(target).")
+        }
+        try await git(["push", "origin", "HEAD:refs/heads/\(target)"], wt)
     }
 
     // MARK: Undo and redo

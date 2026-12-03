@@ -9,8 +9,8 @@ Fetch, push, clone and pull requests use the login that `git` and `gh` already h
 - macOS 14 or later
 - `git` 2.38 or later (the app uses `git merge-tree --write-tree`)
 - `gh` with `gh auth login` done, for clone and pull requests
+- The `claude` CLI, logged in, for **Suggest Message**
 - Visual Studio Code, for "Open in VS Code"
-- The `claude` CLI with a login, for commit message suggestions
 
 ## Build and run
 
@@ -20,6 +20,7 @@ open dist/GitGrail.app
 ```
 
 To install the app, copy `dist/GitGrail.app` to `/Applications`.
+The About panel shows the version, the build number and the commit of the build. The build number is the number of commits.
 The build needs Xcode. If `xcode-select -p` shows the Command Line Tools, run `sudo xcode-select -s /Applications/Xcode.app`.
 For development, open `GitGrail.xcodeproj` in Xcode and run the `GitGrail` scheme.
 The app code is in `Sources/GitGrail`. The core logic and its tests are a Swift package in `Sources/GrailCore` and `Tests`.
@@ -35,29 +36,27 @@ Run the tests and see the coverage of each core file:
 ### Projects and worktrees
 
 - Add an existing repo with **+ → Add Existing Repo…**.
-- To clone, select **+ → Clone from GitHub…**. The sheet lists your repos with `gh repo list`. Search the list, or type any `owner/name`. To use another GitHub server, type its host in **Server**, for example `github.example.com`. First log in with `gh auth login --hostname <server>`.
+- To clone, select **+ → Clone from GitHub…**. The sheet lists your repos and the repos you contributed to in the last year. The repo with your newest change is at the top: your last push, a new repo, or your last commit, issue, pull request or review. Search the list, or type any `owner/name`. **Server** lists the GitHub servers that `gh auth status` shows a login for. Select a server, or type its host, for example `github.example.com`. To add a server, log in with `gh auth login --hostname <server>`.
 - The sidebar shows a tree: project → worktrees. Each row has a status icon, the number of changed files, and ↑ahead ↓behind.
 - A clone gets its own project folder, for example `~/Developer/git-grail`:
 
   | Folder | Content |
   |--------|---------|
   | `git-grail/sparse-checkout` | The repo. Its sparse checkout has no files, so you do not work here. |
-  | `git-grail/main` | The main worktree |
-  | `git-grail/worktrees/<branch>` | The feature worktrees |
+  | `git-grail/git-grail-main` | The main worktree |
+  | `git-grail/worktrees/git-grail-<branch>` | The feature worktrees |
 
+- A worktree folder starts with the repo name, so an editor window shows the repo. The sidebar shows only the branch.
 - An added repo keeps its folder. Its worktrees go next to it in `<repo>.worktrees`.
-- One worktree always has the main branch. If no worktree has it, the app creates it: `main` in the project folder of a clone, or `<repo>.worktrees/main` for an added repo.
+- One worktree always has the main branch. If no worktree has it, the app creates it: `git-grail-main` in the project folder of a clone, or `<repo>.worktrees/<repo>-main` for an added repo.
 - **New Worktree** creates a feature branch from `origin/main` in the worktrees folder.
-  Type a short description, for example "Add a login button". The app makes the branch name `feature/add-a-login-button` from it.
-  To use another name, type it in **Branch**. The app keeps the description in git as the branch description.
+  Type a short description, for example `Fix the login timeout`. The app makes the branch name `feature/fix-the-login-timeout` from it. You can change the name.
 
 ### Sync
 
 Every 90 seconds the app runs `git fetch --prune origin` for each project.
 Then it runs `git reset --hard origin/main` in the main worktree.
 If the main worktree has changes, the app does not reset it and shows a warning on the project page.
-Then the app removes the worktree and the branch of each merged pull request, local and on origin.
-It keeps a worktree that has changes or commits that are not in the pull request, so no work gets lost.
 **Sync** in the toolbar (⇧⌘R) starts a sync at once. ⌘R refreshes the selected project.
 
 ### Status
@@ -68,33 +67,41 @@ It keeps a worktree that has changes or commits that are not in the pull request
 | Yellow triangle | The branch is behind `origin/main`, and a rebase has no conflicts |
 | Red octagon | A rebase on `origin/main` has conflicts |
 
-The app checks for conflicts with `git merge-tree`, in memory. It does not change your worktree.
+The app checks for conflicts with `git merge-tree`. It does not change your worktree or your branches.
 **Rebase on main** runs `git rebase --autostash origin/main`. If the rebase stops on a conflict, the app aborts it, so your branch stays as it was.
 
 ### Files, diff and commit
 
 - The worktree page lists the changed files. Select a file to see its diff.
+- Select the style of the diff above it. **Classic** shows the diff as git prints it. **Integrated** adds the line numbers.
+  **Dual Pane** shows the old file on the left and the new file on the right. The app keeps the style you select.
 - Clear the checkbox of a file to leave it out of the commit.
-- **Suggest** asks the `claude` CLI for a commit message. Claude gets the diff of the files that go into the commit, and no tools. You can edit the message before you commit. If the message box has text, **Suggest** is off.
 - The reset button of a file removes its changes.
 - To ignore an untracked file, right-click it and select **Add to .gitignore**. The app adds the exact path to the `.gitignore` at the worktree root.
+- **Suggest Message** sends the diff of the files in the commit to `claude -p`. The answer goes into the commit message box. Change it if you want, then commit.
 - **Undo All** removes all changes of the worktree. **Redo** brings back the last removed changes.
   Undo and reset save the changes with `git stash`, so Redo can always restore them.
 - **Push** runs `git push -u origin HEAD`.
+  To push the branch to another branch of origin, for example `main`, select it in the menu of **Push**. The app asks first.
+  Git refuses if the other branch has commits that your branch does not have.
 
 ### Pull requests
 
 - The pull request pane is on the right of a feature worktree. **Pull Request** in the toolbar shows or hides it.
 - If the branch has no pull request, **Create Pull Request** pushes and runs `gh pr create --fill`.
-  If the branch has a description, it is the title of the pull request.
+  If the branch has a description, the description is the title of the pull request.
+- Under the title, the pane shows the state of the pull request: draft, review, conflicts with main, and the checks.
+  Open the check summary to see each check, for example a build. Select a check to open its page in your browser.
 - The pane shows the pull request page from GitHub. Log in to GitHub in the pane one time. The login stays.
 - The safari button opens the page in your browser.
-- Below the title, the pane shows if the pull request is a draft, its review state, and conflicts with the base branch.
-- **Checks** shows the checks of the pull request, for example failed builds, with the worst state first. Select a check to open its page. If a check failed, the list is open.
-- **Files** shows the diff of the pull request, as GitHub shows it.
 - Type in the comment box and select **Comment** to add a comment with `gh pr comment`.
-- To comment on one line, go to **Files**, move the pointer over the line and select its comment button. The comment box then comments on that line. The ✕ button changes it back to a comment on the pull request.
-- **Merge** merges with a merge commit, a squash or a rebase, with `gh pr merge`. Then the app removes the worktree and the branch, as a sync does.
+- To see the files of the pull request, select **Pull Request** above the file list. The app loads the diff with `gh pr diff`.
+  The review comments show below their lines, and the file list shows how many comments each file has.
+  A comment that is not on a line of the diff, for example an outdated comment, shows at the top of the diff.
+  To comment on a line, select the comment button next to it. The app adds the comment to the pull request with `gh api`.
+- **Merge** merges with a merge commit, a squash or a rebase, with `gh pr merge`. Then the app removes the worktree and its local branch.
+- If you merge on GitHub, select **Remove Worktree** in the pane to remove them.
+- The app keeps the worktree and the branch if the worktree has changes, or if the branch has commits that are not in the pull request.
 
 ### Action log
 

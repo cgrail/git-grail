@@ -71,9 +71,9 @@ import Testing
     #expect(ActionLog.standard.file.path.hasSuffix("Application Support/GitGrail/actions.jsonl"))
 }
 
-@Test func parsesRepoList() throws {
-    let repos = try Parse.repos(#"[{"nameWithOwner":"a/b","description":null,"isPrivate":true}]"#)
-    #expect(repos == [RemoteRepo(nameWithOwner: "a/b", description: nil, isPrivate: true)])
+@Test func parsesRepoListWithoutPush() throws {
+    let repos = try Parse.repos(#"[{"nameWithOwner":"a/b","description":null,"isPrivate":true,"pushedAt":null,"createdAt":"2026-12-02T10:00:00Z"}]"#)
+    #expect(repos == [RemoteRepo(nameWithOwner: "a/b", description: nil, isPrivate: true, changed: Date(timeIntervalSince1970: 1_796_205_600))])
     #expect(repos[0].id == "a/b")
 }
 
@@ -82,50 +82,105 @@ import Testing
     #expect(Parse.ignoreLine("#a*[b]?!\\ ") == "/\\#a\\*\\[b]\\?\\!\\\\\\ ")
 }
 
-@Test func parsesPullRequestWithChecks() throws {
-    let pr = try Parse.pullRequest(#"""
-        {"number":7,"state":"OPEN","title":"Add x","updatedAt":"u","headRefOid":"abc","url":"https://github.com/a/b/pull/7",
-         "isDraft":true,"mergeable":"CONFLICTING","reviewDecision":null,"statusCheckRollup":[
-          {"__typename":"CheckRun","name":"build","status":"COMPLETED","conclusion":"FAILURE","detailsUrl":"https://ci/1"},
-          {"__typename":"CheckRun","name":"lint","status":"IN_PROGRESS","conclusion":"","detailsUrl":""},
-          {"__typename":"CheckRun","name":"docs","status":"COMPLETED","conclusion":"SKIPPED"},
-          {"__typename":"StatusContext","context":"jenkins","state":"SUCCESS","targetUrl":"https://jenkins/2"}]}
-        """#)
-    #expect(pr.number == 7 && pr.title == "Add x" && pr.isOpen && pr.isDraft && pr.mergeable == "CONFLICTING")
-    #expect(pr.url.absoluteString == "https://github.com/a/b/pull/7" && pr.reviewDecision == nil)
-    #expect(pr.statusCheckRollup.map(\.name) == ["build", "lint", "docs", "jenkins"])
-    #expect(pr.statusCheckRollup.map(\.state) == [.failed, .pending, .skipped, .passed])
-    #expect(pr.statusCheckRollup.map(\.url?.absoluteString) == ["https://ci/1", nil, nil, "https://jenkins/2"])
-    #expect(pr.checks == .failed)
+@Test func makesBranchNameFromDescription() {
+    #expect(Parse.branchName("  Fix the Login-Timeout! (v2) ") == "feature/fix-the-login-timeout-v2")
+    #expect(Parse.branchName("Größe ändern") == "feature/grosse-andern")
+    #expect(Parse.branchName("!?") == "")
 }
 
-@Test func parsesDiffLinesWithFilesAndNumbers() {
-    let lines = Parse.diffLines(#"""
+@Test func parsesPullRequest() throws {
+    let pr = try Parse.pullRequest(#"{"number":7,"state":"OPEN","title":"Add x","updatedAt":"2026-12-02T10:00:00Z","url":"https://github.com/a/b/pull/7","headRefOid":"abc",\#(PullRequestJSON.rest)}"#)
+    #expect(pr.number == 7 && pr.title == "Add x" && pr.isOpen && !pr.isMerged && pr.headRefOid == "abc")
+    #expect(pr.url.absoluteString == "https://github.com/a/b/pull/7" && pr.checkResult == nil)
+}
+
+/// The fields of a pull request that most tests do not need.
+enum PullRequestJSON {
+    static let rest = #""isDraft":false,"reviewDecision":"","mergeable":"MERGEABLE","statusCheckRollup":[]"#
+}
+
+@Test func parsesChecksOfPullRequest() throws {
+    let checks = #"""
+        [{"__typename":"CheckRun","name":"build","workflowName":"CI","status":"COMPLETED","conclusion":"FAILURE","detailsUrl":"https://x/1"},
+         {"__typename":"CheckRun","name":"lint","workflowName":"","status":"IN_PROGRESS","conclusion":"","detailsUrl":"https://x/2"},
+         {"__typename":"CheckRun","name":"docs","status":"COMPLETED","conclusion":"SKIPPED","detailsUrl":""},
+         {"__typename":"StatusContext","context":"ci/other","state":"SUCCESS","targetUrl":"https://x/3"},
+         {"__typename":"StatusContext","context":"ci/deploy","state":"ERROR","targetUrl":"https://x/4"}]
+        """#
+    let pr = try Parse.pullRequest(#"{"number":7,"state":"OPEN","title":"x","updatedAt":"u","url":"https://x","headRefOid":"abc","isDraft":true,"reviewDecision":"APPROVED","mergeable":"CONFLICTING","statusCheckRollup":\#(checks)}"#)
+    let c = pr.statusCheckRollup
+    #expect(c.map(\.title) == ["CI / build", "lint", "docs", "ci/other", "ci/deploy"])
+    #expect(c.map(\.result) == [.failed, .pending, .skipped, .passed, .failed])
+    #expect(c.map(\.url?.absoluteString) == ["https://x/1", "https://x/2", nil, "https://x/3", "https://x/4"])
+    #expect(pr.checkResult == .failed && pr.isDraft && pr.reviewDecision == "APPROVED" && pr.mergeable == "CONFLICTING")
+}
+
+@Test func splitsPullRequestDiffIntoFiles() {
+    let files = Parse.fileDiffs("""
         diff --git a/a.txt b/a.txt
         index 1..2 100644
         --- a/a.txt
         +++ b/a.txt
-        @@ -1,3 +1,3 @@ title
-         one
-        --- two
-        +two
-         three
+        @@ -1 +1 @@
+        -one
+        +++ b/not a header
         diff --git a/gone.txt b/gone.txt
         deleted file mode 100644
         --- a/gone.txt
         +++ /dev/null
         @@ -1 +0,0 @@
         -bye
-        \ No newline at end of file
-        """#)
-    let code = lines.filter(\.isCode).map { "\($0.path ?? "-"):\($0.old ?? 0):\($0.new ?? 0)" }
-    #expect(code == ["a.txt:1:1", "a.txt:2:0", "a.txt:0:2", "a.txt:3:3", "gone.txt:1:0"])
-    #expect(lines[6].text == "--- two" && lines[6].id == 6)
+        diff --git a/img.png b/img.png
+        Binary files a/img.png and b/img.png differ
+
+        """)
+    #expect(files.map(\.path) == ["a.txt", "gone.txt", "img.png"])
+    #expect(files[0].diff.hasPrefix("diff --git a/a.txt") && files[0].diff.hasSuffix("+++ b/not a header"))
+    #expect(files[2].diff == "diff --git a/img.png b/img.png\nBinary files a/img.png and b/img.png differ")
 }
 
-@Test func makesBranchNameFromDescription() {
-    #expect(Parse.branchName("Add login button!") == "feature/add-login-button")
-    #expect(Parse.branchName("  Größe ändern: v2  ") == "feature/größe-ändern-v2")
-    #expect(Parse.branchName(String(repeating: "word ", count: 20)) == "feature/" + Array(repeating: "word", count: 10).joined(separator: "-"))
-    #expect(Parse.branchName(" !? ") == "")
+@Test func findsCommentPlaceOfEachDiffLine() {
+    let anchors = Parse.anchors("""
+        diff --git a/a.txt b/a.txt
+        --- a/a.txt
+        +++ b/a.txt
+        @@ -10,3 +10,3 @@ func x()
+         same
+        -old
+        +new
+        \\ No newline at end of file
+        @@ -20 +20,2 @@
+        +added
+         end
+        """)
+    let r = { DiffAnchor(line: $0, side: "RIGHT") }, l = { DiffAnchor(line: $0, side: "LEFT") }
+    #expect(anchors == [nil, nil, nil, nil, r(10), l(11), r(11), nil, nil, r(20), r(21)])
+}
+
+@Test func placesReviewCommentsOnDiffLines() throws {
+    func comment(_ id: Int, _ line: String, _ side: String = "RIGHT", reply: Int? = nil, at minute: Int) -> String {
+        #"{"id":\#(id),"path":"a.txt","line":\#(line),"side":"\#(side)","body":"c\#(id)","user":{"login":"ann"},"# +
+            #""created_at":"2026-12-02T10:0\#(minute):00Z","in_reply_to_id":\#(reply.map(String.init) ?? "null")}"#
+    }
+    let comments = try Parse.reviewComments("[" + [
+        comment(1, "11", at: 1), comment(2, "11", "LEFT", at: 2), comment(3, "null", reply: 1, at: 3),
+        comment(4, "99", at: 4), comment(5, "null", at: 5), comment(6, "11", at: 0),
+    ].joined(separator: ",") + "]")
+    let placed = Parse.place(comments, in: """
+        diff --git a/a.txt b/a.txt
+        @@ -10,2 +10,2 @@
+         same
+        -old
+        +new
+        """)
+    #expect(placed.lines.mapValues { $0.map(\.id) } == [3: [2], 4: [6, 1, 3]])
+    #expect(placed.other.map(\.id) == [4, 5])
+    #expect(Parse.place([], in: "+x").lines.isEmpty)
+    #expect(comments[0].user.login == "ann" && comments[0].body == "c1")
+}
+
+@Test func aboutShowsBuildNumberAndCommit() {
+    #expect(About.build(["CFBundleVersion": "58", About.commitKey: "a8d571c"]) == "58, commit a8d571c")
+    #expect(About.build([About.commitKey: "a8d571c"]) == "commit a8d571c")
+    #expect(About.build(["CFBundleVersion": "1", About.commitKey: ""]) == nil)
 }

@@ -40,16 +40,18 @@ struct FilesPane: View {
             .onChange(of: model.selectedFile) { Task { await model.loadDiff(wt) } }
             Divider()
             VStack(alignment: .trailing, spacing: 6) {
-                TextField("Commit message", text: $message, axis: .vertical).lineLimit(2...8)
+                TextField("Commit message", text: $message, axis: .vertical).lineLimit(2...5)
                 HStack {
-                    if suggesting {
-                        ProgressView().controlSize(.small)
-                    } else {
-                        Button { suggest() } label: { Label("Suggest", systemImage: "sparkles") }
-                            .help(message.isEmpty ? "Ask claude for a commit message. You can edit it before you commit."
-                                                  : "Clear the message to get a suggestion")
-                            .disabled(!message.isEmpty || included == 0)
-                    }
+                    Button {
+                        suggesting = true
+                        Task {
+                            if let text = await model.suggestCommitMessage(wt) { message = text }
+                            suggesting = false
+                        }
+                    } label: { Label("Suggest Message", systemImage: "sparkles") }
+                    .help("Ask the claude CLI for a commit message. You can change it before you commit.")
+                    .disabled(included == 0 || suggesting)
+                    if suggesting { ProgressView().controlSize(.small) }
                     Spacer()
                     Button("Commit \(included) of \(model.files.count) files") {
                         Task { await model.commit(wt, message: message); message = "" }
@@ -62,15 +64,6 @@ struct FilesPane: View {
         }
     }
 
-    private func suggest() {
-        suggesting = true
-        Task {
-            // Keep what the user typed while claude was busy.
-            if let text = await model.suggestCommitMessage(wt), message.isEmpty { message = text }
-            suggesting = false
-        }
-    }
-
     private func color(_ code: String) -> Color {
         if code == "??" || code.contains("A") { return .green }
         if code.contains("D") { return .red }
@@ -79,61 +72,29 @@ struct FilesPane: View {
     }
 }
 
-/// A fast diff view: it draws only the visible lines. With `onComment`, each line of code gets a comment button.
-struct DiffView: View {
-    let text: String
-    var placeholder = "Select a file to see its diff"
-    var onComment: ((DiffLine) -> Void)?
-    static let maxLines = 20_000
+/// The files of the pull request on GitHub. Select a file to see its diff, its review comments, and comment on its lines.
+struct PullRequestFiles: View {
+    @Environment(AppModel.self) private var model
+    let wt: String
+    let pr: PullRequest
 
     var body: some View {
-        ScrollView([.vertical, .horizontal]) {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(Parse.diffLines(text).prefix(Self.maxLines)) { DiffRow(line: $0, onComment: onComment) }
+        @Bindable var model = model
+        let files = model.pullRequestFiles[wt] ?? []
+        let comments = model.reviewComments[wt] ?? []
+        List(files, selection: $model.selectedPullRequestFile) { f in
+            HStack {
+                Text(f.path).lineLimit(1).truncationMode(.head)
+                Spacer()
+                let count = comments.filter { $0.path == f.path }.count
+                if count > 0 {
+                    Label("\(count)", systemImage: "text.bubble").font(.caption).foregroundStyle(.secondary)
+                        .help("\(count) review comments")
+                }
             }
-            .textSelection(.enabled)
-            .padding(8)
         }
-        .background(Color(nsColor: .textBackgroundColor))
-        .overlay { if text.isEmpty { Text(placeholder).foregroundStyle(.secondary) } }
-    }
-}
-
-private struct DiffRow: View {
-    let line: DiffLine
-    let onComment: ((DiffLine) -> Void)?
-    @State private var hover = false
-
-    var body: some View {
-        let s = Substring(line.text)
-        HStack(spacing: 4) {
-            if let onComment {
-                Button { onComment(line) } label: { Image(systemName: "plus.bubble") }
-                    .buttonStyle(.borderless)
-                    .opacity(hover && line.isCode ? 1 : 0)
-                    .disabled(!line.isCode)
-                    .help("Comment on this line")
-            }
-            Text(s.isEmpty ? " " : s)
-                .font(.system(size: 12, design: .monospaced))
-                .foregroundStyle(color(s))
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(background(s))
-        .onHover { hover = $0 }
-    }
-
-    private func color(_ line: Substring) -> Color {
-        if line.hasPrefix("@@") { return .purple }
-        if line.hasPrefix("diff ") || line.hasPrefix("index ") || line.hasPrefix("+++") || line.hasPrefix("---") { return .secondary }
-        if line.hasPrefix("+") { return .green }
-        if line.hasPrefix("-") { return .red }
-        return .primary
-    }
-
-    private func background(_ line: Substring) -> Color {
-        if line.hasPrefix("+") && !line.hasPrefix("+++") { return .green.opacity(0.08) }
-        if line.hasPrefix("-") && !line.hasPrefix("---") { return .red.opacity(0.08) }
-        return .clear
+        .overlay { if files.isEmpty { Text("No files").foregroundStyle(.secondary) } }
+        .task(id: pr.headRefOid) { await model.loadPullRequestDiff(wt) }  // a new commit changes the diff
+        .task(id: pr.updatedAt) { await model.loadReviewComments(wt) }  // a new comment changes the pull request
     }
 }

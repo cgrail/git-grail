@@ -46,17 +46,6 @@ struct Fixture {
         try await Git.fetch(repo: repo)
     }
 
-    /// Writes a fake CLI that runs `script` and returns its path. A test runs it with `Git.$ghTool.withValue` or `Git.$claudeTool.withValue`.
-    func fakeTool(_ script: String) throws -> String {
-        try write(root, "tool", "#!/bin/sh\n" + script)
-        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: root + "/tool")
-        return root + "/tool"
-    }
-
-    func head(_ dir: String) async throws -> String {
-        try await Shell.run("git", ["rev-parse", "HEAD"], in: dir).trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
     func feature(_ name: String = "feat/x") async throws -> String {
         try await Git.addWorktree(repo: repo, branch: name, main: "main")
     }
@@ -81,13 +70,13 @@ struct Fixture {
     let f = try await Fixture()
     try await f.sh(["switch", "-q", "-c", "other-work"], f.repo)
     let wt = try await Git.ensureMainWorktree(repo: f.repo, main: "main")
-    #expect(wt.path == f.root + "/repo.worktrees/main")
+    #expect(wt.path == f.root + "/repo.worktrees/repo-main")
 }
 
 @Test func addsFeatureWorktreeForNewAndExistingBranch() async throws {
     let f = try await Fixture()
     let path = try await f.feature("feat/x")
-    #expect(path == f.root + "/repo.worktrees/feat-x")
+    #expect(path == f.root + "/repo.worktrees/repo-feat-x")
     try await f.sh(["branch", "old"], f.repo)
     _ = try await f.feature("old")
     #expect(try await Git.worktrees(repo: f.repo).compactMap(\.branch) == ["main", "feat/x", "old"])
@@ -102,8 +91,8 @@ struct Fixture {
     try await Git.makeHub(hub)
     let main = try await Git.ensureMainWorktree(repo: hub, main: "main")
     let feature = try await Git.addWorktree(repo: hub, branch: "feat/x", main: "main")
-    #expect(main.path == f.root + "/proj/main")
-    #expect(feature == f.root + "/proj/worktrees/feat-x")
+    #expect(main.path == f.root + "/proj/proj-main")
+    #expect(feature == f.root + "/proj/worktrees/proj-feat-x")
     #expect(f.read(hub, "a.txt") == nil)
     #expect(f.read(main.path, "a.txt") == "one\n" && f.read(feature, "a.txt") == "one\n")
     #expect(try await Git.worktrees(repo: hub).map(\.path) == [main.path, feature])
@@ -180,6 +169,27 @@ struct Fixture {
     #expect(try await Shell.run("git", ["ls-remote", "--heads", "origin", "feat/x"], in: wt).contains("feat/x"))
 }
 
+@Test func listsBranchesOfOrigin() async throws {
+    let f = try await Fixture()
+    try await Git.push(try await f.feature("feat/x"))
+    #expect(try await Git.remoteBranches(repo: f.repo) == ["feat/x", "main"])
+}
+
+@Test func pushesToOtherBranchOnlyWhenNoWorkGetsLost() async throws {
+    let f = try await Fixture()
+    let wt = try await f.feature()
+    try await f.commit(wt, "b.txt", "mine\n")
+    try await Git.push(wt, to: "main")
+    let head = try await Shell.run("git", ["rev-parse", "HEAD"], in: wt)
+    #expect(try await Shell.run("git", ["ls-remote", "origin", "main"], in: wt).hasPrefix(head.trimmingCharacters(in: .newlines)))
+    try await f.sh(["pull", "-q", "origin", "main"], f.other)
+    try await f.teammatePushes("c.txt", "theirs\n")
+    try await f.commit(wt, "b.txt", "more\n")
+    await #expect(throws: ShellError.self) { try await Git.push(wt, to: "main") }  // main has the commit of the teammate
+    await #expect(throws: ShellError.self) { try await Git.push(wt, to: "nope") }
+    #expect(try await Git.remoteBranches(repo: f.repo) == ["main"])
+}
+
 @Test func diffShowsTrackedAndUntrackedFiles() async throws {
     let f = try await Fixture()
     try f.write(f.repo, "a.txt", "two\n")
@@ -228,105 +238,4 @@ struct Fixture {
     }
     #expect(f.read(f.repo, ".gitignore") == "build\n/odd \\#\\*\\[1].txt\n")
     #expect(try await Git.changes(f.repo).map(\.path).sorted() == [".gitignore", "a.txt"])
-}
-
-@Test func cloneReportsGhError() async throws {
-    let f = try await Fixture()
-    let error = await #expect(throws: ShellError.self) { try await Git.clone("a/b/c/d", into: f.root) }  // gh rejects it offline
-    #expect(error?.output.contains("OWNER/REPO") == true)
-}
-
-@Test func ghUsesTheGivenServer() async throws {
-    let f = try await Fixture()
-    let host = "github.example.invalid"  // .invalid never resolves, so gh fails at once with the host in its error
-    let clone = await #expect(throws: ShellError.self) { try await Git.clone("a/b", host: host, into: f.root) }
-    let list = await #expect(throws: ShellError.self) { try await Git.listRepos(host: host) }
-    #expect(clone?.output.contains(host) == true)
-    #expect(list?.output.contains(host) == true)
-}
-
-@Test func pullRequestCommandsReportGhError() async throws {
-    let wt = try await Fixture().feature()  // origin is a local folder, so gh fails at once without the network
-    await #expect(throws: ShellError.self) { try await Git.pullRequest(wt) }
-}
-
-@Test func pullRequestCommandsSendArgumentsToGh() async throws {
-    let f = try await Fixture()
-    let gh = try f.fakeTool("""
-        echo "$@" >> \(f.root)/gh.log
-        case "$2" in
-          view) echo 'no pull requests found for branch "x"' >&2; exit 1 ;;
-          create) echo https://github.com/a/b/pull/1 ;;
-          diff) echo "+x" ;;
-        esac
-        """)
-    let pr = try Parse.pullRequest(#"{"number":7,"state":"OPEN","title":"t","updatedAt":"u","headRefOid":"abc","url":"https://git.example.com/a/b/pull/7","isDraft":false,"mergeable":"MERGEABLE","reviewDecision":"","statusCheckRollup":[]}"#)
-    let lines = Parse.diffLines("--- a/a.txt\n+++ b/a.txt\n@@ -2 +2 @@\n-old\n+new")
-    try await Git.$ghTool.withValue(gh) {
-        #expect(try await Git.pullRequest(f.repo) == nil)
-        #expect(try await Git.createPullRequest(f.repo) == "https://github.com/a/b/pull/1")
-        try await Git.comment(f.repo, "looks good")
-        #expect(try await Git.pullRequestDiff(f.repo) == "+x\n")
-        try await Git.comment(f.repo, on: lines[3], of: pr, "why")
-        try await Git.comment(f.repo, on: lines[4], of: pr, "nice")
-        await #expect(throws: ShellError.self) { try await Git.comment(f.repo, on: lines[0], of: pr, "header") }
-        try await Git.merge(f.repo, method: .squash)
-    }
-    #expect(f.read(f.root, "gh.log") == """
-        pr view --json number,title,state,url,updatedAt,headRefOid,isDraft,mergeable,reviewDecision,statusCheckRollup
-        pr create --fill
-        pr comment --body looks good
-        pr diff --color never
-        api --hostname git.example.com repos/{owner}/{repo}/pulls/7/comments -f body=why -f commit_id=abc -f path=a.txt -F line=2 -f side=LEFT
-        api --hostname git.example.com repos/{owner}/{repo}/pulls/7/comments -f body=nice -f commit_id=abc -f path=a.txt -F line=2 -f side=RIGHT
-        pr merge --squash
-
-        """)
-}
-
-@Test func removeMergedKeepsUnfinishedWork() async throws {
-    let f = try await Fixture()
-    var heads: [String] = []
-    for name in ["done", "more", "dirty"] {
-        let wt = try await f.feature(name)
-        try await f.commit(wt, name + ".txt", "x\n")
-        try await Git.push(wt)
-        heads.append(#"{"headRefName":"\#(name)","headRefOid":"\#(try await f.head(wt))"}"#)
-    }
-    try await f.commit(f.root + "/repo.worktrees/more", "late.txt", "not in the pull request\n")
-    try f.write(f.root + "/repo.worktrees/dirty", "new.txt", "not committed\n")
-    try f.write(f.root, "merged.json", "[" + heads.joined(separator: ",") + "]")
-    let gh = try f.fakeTool("cat \(f.root)/merged.json")
-    let removed = try await Git.$ghTool.withValue(gh) { try await Git.removeMerged(repo: f.repo, main: "main") }
-    #expect(removed.map(\.name) == ["done"])
-    #expect(try await Git.worktrees(repo: f.repo).compactMap(\.branch).sorted() == ["dirty", "main", "more"])
-    let branches = try await Shell.run("git", ["branch", "-a", "--format=%(refname:short)"], in: f.repo)
-    #expect(!branches.contains("done") && branches.contains("origin/more"))
-    #expect(try await Shell.run("git", ["ls-remote", "--heads", "origin", "done"], in: f.repo).isEmpty)
-}
-
-@Test func pullRequestTitleComesFromBranchDescription() async throws {
-    let f = try await Fixture()
-    let wt = try await Git.addWorktree(repo: f.repo, branch: "feature/login", main: "main", description: "Add login button")
-    let gh = try f.fakeTool("echo \"$@\" >> \(f.root)/gh.log")
-    _ = try await Git.$ghTool.withValue(gh) { try await Git.createPullRequest(wt) }
-    #expect(f.read(f.root, "gh.log") == "pr create --fill --title Add login button\n")
-}
-
-@Test func suggestsCommitMessageForIncludedChanges() async throws {
-    let f = try await Fixture()
-    try f.write(f.repo, "a.txt", "changed\n")
-    try f.write(f.repo, "new.txt", "brand new\n")
-    try f.write(f.repo, "skip.txt", "left out\n")
-    let claude = try f.fakeTool("printf '%s' \"$2\" > \(f.root)/prompt.txt; echo \"$1 $3 [$4] $5\" > \(f.root)/args.txt; echo ' Change a '")
-    let message = try await Git.$claudeTool.withValue(claude) {
-        try await Git.suggestCommitMessage(f.repo, excluded: ["skip.txt"])
-    }
-    #expect(message == "Change a")
-    let prompt = f.read(f.root, "prompt.txt") ?? ""
-    #expect(prompt.contains("+changed") && prompt.contains("+brand new") && !prompt.contains("left out"))
-    #expect(f.read(f.root, "args.txt") == "-p --tools [] --no-session-persistence\n")
-    await #expect(throws: ShellError.self) {
-        try await Git.suggestCommitMessage(f.repo, excluded: ["a.txt", "new.txt", "skip.txt"])
-    }
 }

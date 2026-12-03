@@ -48,60 +48,67 @@ public enum Parse {
         }
     }
 
-    /// Parses `gh repo list --json nameWithOwner,description,isPrivate`.
-    public static func repos(_ text: String) throws -> [RemoteRepo] {
-        try JSONDecoder().decode([RemoteRepo].self, from: Data(text.utf8))
+    /// Parses `gh auth status --json hosts` into the GitHub servers that gh has a login for, sorted by name.
+    public static func servers(_ text: String) throws -> [String] {
+        struct Login: Decodable {}
+        struct Status: Decodable { let hosts: [String: [Login]] }
+        return try JSONDecoder().decode(Status.self, from: Data(text.utf8)).hosts.keys.sorted()
     }
 
-    /// Parses `gh pr view --json` with the fields in `Git.pullRequestFields`.
+    /// Parses `gh pr view --json` with the fields of `PullRequest`.
     public static func pullRequest(_ text: String) throws -> PullRequest {
         try JSONDecoder().decode(PullRequest.self, from: Data(text.utf8))
     }
 
-    /// Parses `gh pr list --json headRefName,headRefOid`.
-    public static func mergedHeads(_ text: String) throws -> [PullRequestHead] {
-        try JSONDecoder().decode([PullRequestHead].self, from: Data(text.utf8))
-    }
-
-    /// Parses a unified diff from git or gh into lines with their file and line numbers.
-    public static func diffLines(_ text: String) -> [DiffLine] {
-        var path: String?, oldPath: String?, old = 0, new = 0, inHunk = false
-        return text.split(separator: "\n", omittingEmptySubsequences: false).enumerated().map { i, sub in
-            let line = String(sub)
-            var o: Int?, n: Int?
-            if line.hasPrefix("diff ") {
-                (path, oldPath, inHunk) = (nil, nil, false)
-            } else if !inHunk && line.hasPrefix("--- ") {
-                oldPath = filePath(line)
-            } else if !inHunk && line.hasPrefix("+++ ") {
-                path = filePath(line) ?? oldPath  // a deleted file has only the old path
-            } else if line.hasPrefix("@@") {
-                // "@@ -12,3 +14,5 @@": the first line of the hunk in the old and the new file
-                let starts = line.split(separator: " ").dropFirst().prefix(2).map { Int($0.dropFirst().split(separator: ",")[0]) ?? 0 }
-                (old, new, inHunk) = (starts.first ?? 0, starts.last ?? 0, true)
-            } else if inHunk && line.hasPrefix("+") {
-                n = new; new += 1
-            } else if inHunk && line.hasPrefix("-") {
-                o = old; old += 1
-            } else if inHunk && line.hasPrefix(" ") {
-                (o, n) = (old, new); old += 1; new += 1
-            }
-            return DiffLine(index: i, text: line, path: path, old: o, new: n)
+    /// Splits a diff of many files, as `gh pr diff` gives it, into one diff per file.
+    public static func fileDiffs(_ text: String) -> [FileDiff] {
+        var chunks: [[Substring]] = []
+        for line in (text.hasSuffix("\n") ? text.dropLast() : Substring(text)).split(separator: "\n", omittingEmptySubsequences: false) {
+            if line.hasPrefix("diff --git ") { chunks.append([]) }
+            if !chunks.isEmpty { chunks[chunks.count - 1].append(line) }
+        }
+        return chunks.map { lines in
+            let header = lines.prefix { !$0.hasPrefix("@@") }
+            let new = header.first { $0.hasPrefix("+++ b/") }?.dropFirst(6)
+            let old = header.first { $0.hasPrefix("--- a/") }?.dropFirst(6)
+            // A binary file has no ---/+++ lines, so take the path from "diff --git a/x b/x".
+            let git = lines[0].range(of: " b/", options: .backwards).map { lines[0][$0.upperBound...] }
+            return FileDiff(path: String(new ?? old ?? git ?? ""), diff: lines.joined(separator: "\n"))
         }
     }
 
-    /// The path in a "--- a/x" or "+++ b/x" line, nil for /dev/null.
-    static func filePath(_ line: String) -> String? {
-        let p = line.dropFirst(4)
-        return p == "/dev/null" ? nil : String(p.dropFirst(2))
+    /// For each line of a file diff, the place of a review comment on it, or nil if the line is not code.
+    public static func anchors(_ diff: String) -> [DiffAnchor?] { diffLines(diff).map(\.anchor) }
+
+    /// Parses the review comments of a pull request from the GitHub API.
+    public static func reviewComments(_ text: String) throws -> [ReviewComment] {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        decoder.dateDecodingStrategy = .iso8601
+        return try decoder.decode([ReviewComment].self, from: Data(text.utf8))
     }
 
-    /// Makes a feature branch name from a short description: "Add login button" becomes "feature/add-login-button".
+    /// Places the review comments of one file on the lines of its diff, oldest first.
+    /// `lines` maps the index of a diff line to its comments. A reply goes with the comment it replies to.
+    /// `other` has the comments with no line in the diff: outdated comments and comments on the whole file.
+    public static func place(_ comments: [ReviewComment], in diff: String) -> (lines: [Int: [ReviewComment]], other: [ReviewComment]) {
+        guard !comments.isEmpty else { return ([:], []) }  // the diff of a worktree has no comments, so skip the work
+        var index: [DiffAnchor: Int] = [:]
+        for (i, anchor) in anchors(diff).enumerated() { if let anchor, index[anchor] == nil { index[anchor] = i } }
+        var lines: [Int: [ReviewComment]] = [:], other: [ReviewComment] = []
+        var placed: [Int: Int] = [:]  // comment id -> diff line
+        for c in comments.sorted(by: { ($0.createdAt, $0.id) < ($1.createdAt, $1.id) }) {
+            let i = c.inReplyToId.map { placed[$0] } ?? c.anchor.flatMap { index[$0] }
+            if let i { lines[i, default: []].append(c); placed[c.id] = i } else { other.append(c) }
+        }
+        return (lines, other)
+    }
+
+    /// Makes a feature branch name from a short description: "Fix the login!" becomes "feature/fix-the-login".
     public static func branchName(_ description: String) -> String {
-        let words = description.lowercased().split { !($0.isLetter || $0.isNumber) }
-        var name = ""
-        for w in words where name.count + w.count < 50 { name += (name.isEmpty ? "" : "-") + w }
-        return name.isEmpty ? "" : "feature/" + name
+        let ascii = description.applyingTransform(StringTransform("Any-Latin; Latin-ASCII"), reverse: false) ?? description
+        let words = ascii.lowercased().split { !($0.isASCII && ($0.isLetter || $0.isNumber)) }
+        return words.isEmpty ? "" : "feature/" + words.joined(separator: "-")
     }
 
     /// Makes a .gitignore line that matches only this exact path from the worktree root.

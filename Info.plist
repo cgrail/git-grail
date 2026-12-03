@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Xcode adds these keys to the Info.plist it makes. scripts/bundle.sh sets GIT_COMMIT.
+     Keep this file out of Sources/GitGrail: Xcode copies each file there into the app. -->
+<plist version="1.0">
+<dict>
+	<key>GitGrailCommit</key>
+	<string>$(GIT_COMMIT)</string>
+</dict>
+</plist>

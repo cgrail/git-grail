@@ -2,12 +2,20 @@
 
 ## Unreleased
 
-- The pull request pane shows each check, for example a failed build, and the draft, review and conflict state.
-- Suggest asks Claude for a commit message. You can edit it before you commit.
-- A new feature branch can start from a short description. The app makes the branch name from it, and the pull request gets it as its title.
-- The pull request pane shows the diff of the pull request. You can comment on one line of it.
-- When a pull request is merged, the app removes its worktree and branch. It keeps a worktree with work that is not in the pull request.
-- A clone gets a project folder with `sparse-checkout` for the repo, `main` for the main worktree and `worktrees` for the feature worktrees.
+- The diff has three styles: Classic, Integrated with line numbers, and Dual Pane with the old and the new file side by side.
+- Push can send a feature branch to another branch of origin, for example main. Git refuses if that would remove commits.
+- A new worktree folder starts with the repo name, for example `git-grail-main`. The sidebar still shows only the branch.
+- The About panel shows the version, the build number and the commit of the app.
+- The diff of a pull request shows the review comments below their lines.
+- Clone from GitHub also lists the repos you contributed to. The repo with your newest change is at the top.
+- Clone from GitHub lists the servers that gh has a login for. You can select one or type another server.
+- The conflict check works with git 2.38 and later. Before, it needed git 2.44.
+- The worktree page can show the files of the pull request. You can comment on a line of a file, and the comment goes to GitHub.
+- The pull request pane shows the checks, for example failed builds, and the review state. It also shows a draft and conflicts with main.
+- Suggest Message asks the claude CLI for a commit message. You can change it before you commit.
+- A new feature branch can have a short description. The app makes the branch name from it, and the description becomes the title of the pull request.
+- When you merge a pull request, the app removes its worktree and local branch. It keeps them if they have work that is not in the pull request.
+- A clone gets a project folder with `sparse-checkout` for the repo, `<repo>-main` for the main worktree and `worktrees` for the feature worktrees.
 - A feature worktree shows its pull request in a pane on the right. You can create it, read its page, comment on it and merge it.
 - Git Grail runs on Macs with Apple silicon and on Intel Macs.
 - Clone from GitHub lists your repos from `gh`. You can search the list.

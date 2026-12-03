@@ -27,21 +27,16 @@ struct NewWorktreeSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let project: String
-    @State private var summary = ""
+    @State private var description = ""
     @State private var branch = ""
-
-    /// The typed branch name, else the name made from the description.
-    private var name: String {
-        let typed = branch.trimmingCharacters(in: .whitespaces)
-        return typed.isEmpty ? Parse.branchName(summary) : typed
-    }
 
     var body: some View {
         Form {
             Text("New worktree for \(model.project(project)?.name ?? project)").font(.headline)
-            TextField("Description", text: $summary, prompt: Text("Add a login button"))
-            TextField("Branch", text: $branch, prompt: Text(Parse.branchName(summary).isEmpty ? "feature/my-change" : Parse.branchName(summary)))
-            Text("A new branch starts at origin/\(model.project(project)?.main ?? "main"). An existing branch is checked out. The pull request gets the description as its title.")
+            TextField("Description", text: $description, prompt: Text("Fix the login timeout"))
+                .onChange(of: description) { branch = Parse.branchName(description) }
+            TextField("Branch", text: $branch, prompt: Text("feature/fix-the-login-timeout"))
+            Text("A new branch starts at origin/\(model.project(project)?.main ?? "main"). An existing branch is checked out. The description becomes the title of the pull request.")
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding()
@@ -50,26 +45,29 @@ struct NewWorktreeSheet: View {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Create") {
-                    let (name, text) = (name, summary.trimmingCharacters(in: .whitespaces))
+                    let name = branch.trimmingCharacters(in: .whitespaces)
+                    let text = description.trimmingCharacters(in: .whitespaces)
                     dismiss()
                     Task { await model.addWorktree(project: project, branch: name, description: text) }
                 }
-                .disabled(name.isEmpty)
+                .disabled(branch.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
     }
 }
 
-/// Lists your repos on a GitHub server with gh. You can also type any `owner/name`.
+/// Lists your repos and the repos you contributed to on a GitHub server, newest change first. You can also type any `owner/name`.
 struct CloneSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @AppStorage("githubHost") private var host = "github.com"
     @State private var repo = ""
     @State private var parent = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Developer").path
+    @State private var servers: [String] = []
     @State private var repos: [RemoteRepo] = []
     @State private var loadError: String?
     @State private var loading = true
+    @State private var loadingServer = ""
     @State private var search = ""
 
     private var filtered: [RemoteRepo] {
@@ -81,14 +79,16 @@ struct CloneSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Clone from GitHub").font(.headline)
-            TextField("Server", text: $host, prompt: Text("github.com"))
-                .onSubmit { Task { await loadRepos() } }
+            ComboBox(items: servers, text: $host, prompt: "github.com") { Task { await loadRepos() } }
             TextField("Search", text: $search, prompt: Text("Search your repos"))
             List(filtered, selection: Binding { repo } set: { repo = $0 ?? "" }) { r in
                 VStack(alignment: .leading, spacing: 2) {
                     HStack {
                         Text(r.nameWithOwner)
                         if r.isPrivate { Image(systemName: "lock").foregroundStyle(.secondary).help("Private") }
+                        Spacer()
+                        Text(r.changed, format: .relative(presentation: .named)).font(.caption).foregroundStyle(.secondary)
+                            .help("Your last change")
                     }
                     if let d = r.description, !d.isEmpty {
                         Text(d).font(.caption).foregroundStyle(.secondary).lineLimit(1)
@@ -110,12 +110,13 @@ struct CloneSheet: View {
                     if panel.runModal() == .OK, let url = panel.url { parent = url.path }
                 }
             }
-            Text("gh uses its own login. To use another server, log in with `gh auth login --hostname <server>`. The clone goes to <folder>/<name>. It has the folders sparse-checkout for the repo, main and worktrees.")
+            Text("The server list shows the servers that gh has a login for. To add a server, log in with `gh auth login --hostname <server>`. The clone goes to <folder>/<name>. It has the folders sparse-checkout for the repo, <name>-main and worktrees.")
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding()
         .frame(width: 520, height: 540)
         .task { await loadRepos() }
+        .task { await loadServers() }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
@@ -131,9 +132,22 @@ struct CloneSheet: View {
 
     private var serverHost: String { host.trimmingCharacters(in: .whitespaces) }
 
+    /// Loads the servers that gh has a login for. If gh has no login for the last server, the sheet uses the first one.
+    private func loadServers() async {
+        servers = (try? await Git.servers()) ?? []
+        if let first = servers.first, !servers.contains(serverHost) {
+            host = first
+            await loadRepos()
+        }
+    }
+
     private func loadRepos() async {
-        (loading, loadError, repos) = (true, nil, [])
-        do { repos = try await Git.listRepos(host: serverHost) } catch { loadError = "Cannot list your repos on \(serverHost) with gh.\n\(error)" }
-        loading = false
+        let server = serverHost
+        guard !(loading && loadingServer == server) else { return }  // one click on the list can send the action and close the list
+        (loading, loadingServer, loadError, repos) = (true, server, nil, [])
+        var list: [RemoteRepo] = [], failure: String?
+        do { list = try await Git.listRepos(host: server) } catch { failure = "Cannot list your repos on \(server) with gh.\n\(error)" }
+        guard loadingServer == server else { return }  // the user selected another server in the meantime
+        (repos, loadError, loading) = (list, failure, false)
     }
 }
