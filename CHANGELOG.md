@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The Integrated and the Dual Pane diff color Markdown files: headings, lists, code, links, and bold and italic text.
 - The terminal opens at a small height below the page, and fills the full width when nothing is selected. The **Changes** and **History** tabs stay in place when you switch between them. The window title no longer says "Action Log" when the log is closed.
 - The gear menu of the diff has **Hide Whitespace Changes** and **Wrap Lines**. Without wrap, the diff scrolls sideways in each style. In Dual Pane, each side keeps half the width, and the code of both sides scrolls sideways together.
 - The History view shows three columns: the commits, the changed files of the selected commit, and the diff of the selected file.

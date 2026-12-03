@@ -1,5 +1,5 @@
 {
-  "originHash" : "9614b370e942cbd8a1e88eaa3e883afa8a659709326dc882594941b76f5f08a5",
+  "originHash" : "1e9c102d6f9a202030d3e2c7ca4776678ce3f6f2f1e5bbc6974eea4b0ad4dba8",
   "pins" : [
     {
       "identity" : "swifttreesitter",
@@ -44,6 +44,15 @@
       "state" : {
         "revision" : "ee35a6ebefcef0c5c416c0d1ccec7370cfca5a24",
         "version" : "0.24.8"
+      }
+    },
+    {
+      "identity" : "tree-sitter-markdown",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/tree-sitter-grammars/tree-sitter-markdown",
+      "state" : {
+        "revision" : "2dfd57f547f06ca5631a80f601e129d73fc8e9f0",
+        "version" : "0.5.1"
       }
     },
     {

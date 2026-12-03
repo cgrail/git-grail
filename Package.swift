@@ -15,6 +15,8 @@ let package = Package(
         .package(url: "https://github.com/tree-sitter/tree-sitter-typescript", from: "0.23.2"),
         .package(url: "https://github.com/tree-sitter/tree-sitter-json", from: "0.24.8"),
         .package(url: "https://github.com/tree-sitter-grammars/tree-sitter-xml", from: "0.7.0"),
+        // Later tags get SwiftTreeSitter from another URL, which clashes with the URL of the other grammars.
+        .package(url: "https://github.com/tree-sitter-grammars/tree-sitter-markdown", exact: "0.5.1"),
         // The tags without "-with-generated-files" have no parser.c.
         .package(url: "https://github.com/alex-pinkus/tree-sitter-swift", exact: "0.7.4-with-generated-files"),
     ],
@@ -26,6 +28,7 @@ let package = Package(
             .product(name: "TreeSitterTypeScript", package: "tree-sitter-typescript"),
             .product(name: "TreeSitterJSON", package: "tree-sitter-json"),
             .product(name: "TreeSitterXML", package: "tree-sitter-xml"),
+            .product(name: "TreeSitterMarkdown", package: "tree-sitter-markdown"),
             .product(name: "TreeSitterSwift", package: "tree-sitter-swift"),
         ]),
         .testTarget(name: "GrailCoreTests", dependencies: ["GrailCore"]),

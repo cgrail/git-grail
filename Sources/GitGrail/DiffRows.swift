@@ -36,7 +36,9 @@ extension DiffLine {
     /// The color of a tree-sitter capture name, for example "keyword" or "function.method".
     static func color(of name: String) -> Color? {
         if name.hasSuffix(".key") { return .indigo }  // a key in a JSON object
+        if name == "punctuation.special" { return .pink }  // a Markdown heading or list mark, a string interpolation
         return switch name.prefix(while: { $0 != "." }) {
+        case "text": markdown[name]
         case "keyword", "conditional", "repeat", "include", "exception": .pink
         case "string", "character", "escape": .orange
         case "number", "float", "boolean", "constant": .purple
@@ -47,6 +49,11 @@ extension DiffLine {
         default: nil
         }
     }
+
+    private static let markdown: [String: Color] = [
+        "text.title": .blue, "text.literal": .orange, "text.uri": .teal, "text.reference": .teal,
+        "text.strong": .purple, "text.emphasis": .purple,
+    ]
 }
 
 extension View {

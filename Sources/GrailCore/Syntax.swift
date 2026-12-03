@@ -3,6 +3,8 @@ import SwiftTreeSitter
 import TreeSitterJSON
 import TreeSitterJava
 import TreeSitterJavaScript
+import TreeSitterMarkdown
+import TreeSitterMarkdownInline
 import TreeSitterSwift
 import TreeSitterTSX
 import TreeSitterTypeScript
@@ -43,7 +45,16 @@ public enum Syntax {
         }
         var starts: [Int] = [], at = 0  // the UTF-16 offset of each line in the text
         for line in lines { starts.append(at); at += line.utf16.count + 1 }
-        for found in grammar.query.execute(node: root, in: tree).resolve(with: .init(string: text)).highlights() {
+        var highlights = grammar.query.execute(node: root, in: tree).resolve(with: .init(string: text)).highlights()
+        // Markdown parses the text of each block again, for example for bold and links. These tokens come later, so they win.
+        // No ranges would mean the full text, so a diff of only a code block gets no inline pass.
+        if let inline = grammar.inline, (try? parser.setLanguage(inline.grammar.language)) != nil {
+            parser.includedRanges = inline.nodes.execute(node: root, in: tree).flatMap { $0.captures.map(\.node.tsRange) }
+            if !parser.includedRanges.isEmpty, let inlineTree = parser.parse(text), let inlineRoot = inlineTree.rootNode {
+                highlights += inline.grammar.query.execute(node: inlineRoot, in: inlineTree).resolve(with: .init(string: text)).highlights()
+            }
+        }
+        for found in highlights {
             let range = found.range
             var lo = 0, hi = starts.count  // the first line that starts after the token
             while lo < hi { let mid = (lo + hi) / 2; if starts[mid] <= range.location { lo = mid + 1 } else { hi = mid } }
@@ -68,6 +79,7 @@ public enum Syntax {
         case "tsx": tsx
         case "json": json
         case "xml", "plist", "svg", "xib", "storyboard": xml
+        case "md", "markdown": markdown
         default: nil
         }
     }
@@ -82,15 +94,23 @@ public enum Syntax {
     private static let json = Grammar(tree_sitter_json(), ("TreeSitterJSON_TreeSitterJSON", "queries"))
     private static let xml = Grammar(tree_sitter_xml(), ("TreeSitterXML_TreeSitterXML", "xml"))
     private static let js = ("TreeSitterJavaScript_TreeSitterJavaScript", "queries")
+    private static let markdown = Grammar(tree_sitter_markdown(), ("TreeSitterMarkdown_TreeSitterMarkdown", "queries"),
+        inline: Grammar(tree_sitter_markdown_inline(), ("TreeSitterMarkdown_TreeSitterMarkdownInline", "queries")))
 
     /// A tree-sitter language and its highlight query.
-    struct Grammar: Sendable {
+    final class Grammar: Sendable {
         let language: Language
         let query: Query
+        /// A second grammar for the text of the `inline` nodes, and the query that finds these nodes.
+        let inline: (grammar: Grammar, nodes: Query)?
 
         /// Loads `highlights.scm` from the folder of each bundle and joins them.
-        init?(_ pointer: OpaquePointer, _ sources: (bundle: String, folder: String)...) {
-            language = Language(pointer)
+        init?(_ pointer: OpaquePointer, _ sources: (bundle: String, folder: String)..., inline: Grammar? = nil) {
+            let language = Language(pointer)
+            self.language = language
+            self.inline = inline.flatMap { grammar in
+                (try? Query(language: language, data: Data("(inline) @inline".utf8))).map { (grammar, $0) }
+            }
             let files = sources.map { Self.bundle($0.bundle)?.url(forResource: "highlights", withExtension: "scm", subdirectory: $0.folder) }
             let data = files.compactMap { $0.flatMap { try? Data(contentsOf: $0) } }
             guard data.count == sources.count, let query = try? Query(language: language, data: Data(data.joined(separator: Data("\n".utf8)))) else {
