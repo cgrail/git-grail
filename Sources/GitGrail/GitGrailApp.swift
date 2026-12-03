@@ -7,6 +7,8 @@ struct GitGrailApp: App {
     @State private var model = AppModel()
     @AppStorage("showChangedFiles") private var showChangedFiles = true
     @AppStorage("showToolbarLabels") private var showToolbarLabels = true
+    @AppStorage("showTerminal") private var showTerminal = true
+    @AppStorage("terminalPlacement") private var terminalPlacement = TerminalPlacement.bottom
 
     init() {
         // Needed when the binary runs outside an app bundle, for example from `swift run`.
@@ -25,6 +27,11 @@ struct GitGrailApp: App {
             CommandGroup(after: .sidebar) {
                 Toggle("Show Changed Files", isOn: $showChangedFiles)
                 Toggle("Show Toolbar Labels", isOn: $showToolbarLabels)
+                Divider()
+                Toggle("Show Terminal", isOn: $showTerminal).keyboardShortcut("`", modifiers: .control)
+                Picker("Terminal Placement", selection: $terminalPlacement) {
+                    ForEach(TerminalPlacement.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
             }
             CommandGroup(after: .newItem) {
                 Button("Add Project…") { addProjectPanel(model) }.keyboardShortcut("o")
@@ -70,6 +77,9 @@ struct ContentView: View {
     @State private var showLog = false
     @State private var showClone = false
     @State private var newWorktreeFor: String?
+    @State private var terminals = Terminals()
+    @AppStorage("showTerminal") private var showTerminal = true
+    @AppStorage("terminalPlacement") private var terminalPlacement = TerminalPlacement.bottom
 
     var body: some View {
         @Bindable var model = model
@@ -77,12 +87,21 @@ struct ContentView: View {
             SidebarView(newWorktreeFor: $newWorktreeFor)
                 .navigationSplitViewColumnWidth(min: 220, ideal: 280)
         } detail: {
-            switch model.selection {
-            case .project(let path): ProjectView(path: path, newWorktreeFor: $newWorktreeFor)
-            case .worktree(let wt): WorktreeView(wt: wt).id(wt)
-            case nil: ContentUnavailableView("Select a project or worktree", systemImage: "arrow.triangle.branch")
+            if !showTerminal {
+                page
+            } else if terminalPlacement == .tab {
+                TabView {
+                    page.tabItem { Text("Worktree") }
+                    TerminalPane().tabItem { Text("Terminal") }
+                }
+            } else {
+                VSplitView {
+                    page
+                    TerminalPane().frame(minHeight: 100, idealHeight: 220)
+                }
             }
         }
+        .environment(terminals)
         .inspector(isPresented: $showLog) { LogView().inspectorColumnWidth(min: 260, ideal: 340) }
         .toolbar {
             ToolbarItemGroup { Group {
@@ -103,6 +122,16 @@ struct ContentView: View {
         } message: { Text(model.alert ?? "") }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task { await model.refreshSelected() }
+        }
+    }
+}
+
+extension ContentView {
+    @ViewBuilder private var page: some View {
+        switch model.selection {
+        case .project(let path): ProjectView(path: path, newWorktreeFor: $newWorktreeFor)
+        case .worktree(let wt): WorktreeView(wt: wt).id(wt)
+        case nil: ContentUnavailableView("Select a project or worktree", systemImage: "arrow.triangle.branch")
         }
     }
 }

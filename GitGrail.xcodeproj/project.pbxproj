@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		C0FFEE000000000000000001 /* GrailCore in Frameworks */ = {isa = PBXBuildFile; productRef = C0FFEE000000000000000002 /* GrailCore */; };
+		C0FFEE000000000000000013 /* GhosttyTerminal in Frameworks */ = {isa = PBXBuildFile; productRef = C0FFEE000000000000000014 /* GhosttyTerminal */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -29,6 +30,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C0FFEE000000000000000001 /* GrailCore in Frameworks */,
+				C0FFEE000000000000000013 /* GhosttyTerminal in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -72,6 +74,7 @@
 			name = GitGrail;
 			packageProductDependencies = (
 				C0FFEE000000000000000002 /* GrailCore */,
+				C0FFEE000000000000000014 /* GhosttyTerminal */,
 			);
 			productName = GitGrail;
 			productReference = C0FFEE000000000000000003 /* GitGrail.app */;
@@ -98,6 +101,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				C0FFEE00000000000000000E /* XCLocalSwiftPackageReference "." */,
+				C0FFEE000000000000000015 /* XCRemoteSwiftPackageReference "libghostty-spm" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = C0FFEE000000000000000007 /* Products */;
@@ -223,11 +227,27 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		C0FFEE000000000000000015 /* XCRemoteSwiftPackageReference "libghostty-spm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Lakr233/libghostty-spm";
+			requirement = {
+				kind = exactVersion;
+				version = 2.2.2026113001;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		C0FFEE000000000000000002 /* GrailCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = C0FFEE00000000000000000E /* XCLocalSwiftPackageReference "." */;
 			productName = GrailCore;
+		};
+		C0FFEE000000000000000014 /* GhosttyTerminal */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0FFEE000000000000000015 /* XCRemoteSwiftPackageReference "libghostty-spm" */;
+			productName = GhosttyTerminal;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

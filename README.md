@@ -61,6 +61,14 @@ Run the tests and see the coverage of each core file:
 
 The toolbar buttons show their names next to the icons. To show only the icons, clear **View → Show Toolbar Labels**.
 
+### Terminal
+
+The terminal shows below the page. It uses libghostty, the core of the Ghostty terminal.
+- The shell starts in the selected worktree. If you select a project, it starts in the main worktree.
+- Each worktree has its own shell. If you select another worktree, the first shell keeps running.
+- To show the terminal as a tab next to the page, select **View → Terminal Placement → Tab**.
+- To show or hide the terminal, select **View → Show Terminal** (⌃`).
+
 ### Sync
 
 Every 90 seconds the app runs `git fetch --prune origin` for each project.
