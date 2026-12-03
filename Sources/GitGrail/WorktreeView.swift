@@ -10,7 +10,7 @@ enum FilesMode {
 struct WorktreeView: View {
     @Environment(AppModel.self) private var model
     let wt: String
-    @State private var confirmRemove = false
+    @State private var removeTarget: Worktree?
     @AppStorage("showPullRequest") private var showPullRequest = true
     @State private var mode = FilesMode.changes
     @State private var pushTarget: String?  // another branch of origin to push to, after the user confirms
@@ -81,11 +81,7 @@ struct WorktreeView: View {
             .toolbar { actions(p, w, s, isMain: isMain) }
             .task { await model.loadFiles(wt) }
             .onChange(of: hideWhitespace) { Task { await model.loadDiff(wt); await model.loadCommitFiles(wt) } }
-            .confirmationDialog("Remove the worktree \(w.name)?", isPresented: $confirmRemove) {
-                Button("Remove Worktree", role: .destructive) { Task { await model.removeWorktree(wt) } }
-            } message: {
-                Text("The branch stays. Git refuses if the worktree has changes.")
-            }
+            .removeWorktreeDialog($removeTarget)
         } else {
             ContentUnavailableView("Worktree not found", systemImage: "questionmark.folder")
         }
@@ -154,7 +150,7 @@ struct WorktreeView: View {
                 .disabled(model.busy)
                 Toggle(isOn: $showPullRequest) { Label("Pull Request", systemImage: "arrow.triangle.merge") }
                     .help("Show or hide the pull request")
-                Button(role: .destructive) { confirmRemove = true } label: { Label("Remove Worktree", systemImage: "trash") }
+                Button(role: .destructive) { removeTarget = w } label: { Label("Remove Worktree", systemImage: "trash") }
                     .disabled(wt == p.path || model.busy)
             }
         }.toolbarLabels() }

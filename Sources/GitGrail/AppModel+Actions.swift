@@ -131,8 +131,9 @@ extension AppModel {
 
     func removeWorktree(_ wt: String) async {
         guard let (p, _) = worktree(wt) else { return }
-        await perform("Remove worktree", on: wt) { try await Git.removeWorktree(repo: p.path, path: wt); return wt }
-        selection = .project(p.path)
+        let removed = await perform("Remove worktree", on: wt) { try await Git.removeWorktree(repo: p.path, path: wt); return wt }
+        // The sidebar can remove a worktree that is not selected. Then the selection stays.
+        if removed && selection == .worktree(wt) { selection = .project(p.path) }
     }
 
     func openInEditor(_ wt: String) {

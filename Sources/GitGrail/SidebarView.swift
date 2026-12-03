@@ -43,6 +43,7 @@ struct SidebarView: View {
     @Environment(AppModel.self) private var model
     @Binding var newWorktreeFor: String?
     @State private var collapsed: Set<String> = []
+    @State private var removeTarget: Worktree?
     @AppStorage("showChangedFiles") private var showChangedFiles = true
 
     var body: some View {
@@ -64,6 +65,7 @@ struct SidebarView: View {
             }
         }
         .listStyle(.sidebar)
+        .removeWorktreeDialog($removeTarget)
         .overlay {
             if model.projects.isEmpty {
                 ContentUnavailableView("No projects", systemImage: "folder.badge.plus",
@@ -102,6 +104,10 @@ struct SidebarView: View {
         .contextMenu {
             Button("Open in VS Code") { model.openInEditor(wt.path) }
             Button("Show in Finder") { model.showInFinder(wt.path) }
+            if wt.branch != p.main && wt.path != p.path {
+                Divider()
+                Button("Remove Worktree…", role: .destructive) { removeTarget = wt }.disabled(model.busy)
+            }
         }
     }
 
