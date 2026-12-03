@@ -92,6 +92,7 @@ Run the tests and see the coverage of each core file:
 
 Above the sidebar, **Sync** (the round arrow) starts a sync, and **+** adds a project.
 The toolbar of the page has the buttons of the page, for example **Open in VS Code**.
+**Open in VS Code** shows the blue Visual Studio Code icon, as the brand guidelines of Visual Studio Code ask.
 These buttons show their names next to the icons. To show only the icons, clear **View → Show Toolbar Labels**.
 A feature worktree has **Push** and **Pull Request** next to **Rebase on main**, at the top of its page.
 **Terminal** is at the bottom right of the window.
