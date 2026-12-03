@@ -115,8 +115,9 @@ public enum Git {
     }
 
     /// Removes a worktree. Git refuses if the worktree has changes, so no work gets lost.
-    public static func removeWorktree(repo: String, path: String) async throws {
-        try await git(["worktree", "remove", path], repo)
+    /// With `force`, git removes it also with changes or conflicts, and the changes get lost.
+    public static func removeWorktree(repo: String, path: String, force: Bool = false) async throws {
+        try await git(["worktree", "remove"] + (force ? ["--force"] : []) + [path], repo)
     }
 
     public static func fetch(repo: String) async throws {

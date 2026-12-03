@@ -84,6 +84,16 @@ struct Fixture {
     #expect(try await Git.worktrees(repo: f.repo).count == 2)
 }
 
+@Test func removesWorktreeWithChangesOnlyWithForce() async throws {
+    let f = try await Fixture()
+    let path = try await f.feature("feat/x")
+    try f.write(path, "a.txt", "changed\n")
+    await #expect(throws: ShellError.self) { try await Git.removeWorktree(repo: f.repo, path: path) }
+    try await Git.removeWorktree(repo: f.repo, path: path, force: true)
+    #expect(try await Git.worktrees(repo: f.repo).map(\.path) == [f.repo])
+    try await f.sh(["rev-parse", "--verify", "-q", "feat/x"], f.repo)  // the branch stays
+}
+
 @Test func cloneLayoutKeepsRepoInEmptyHub() async throws {
     let f = try await Fixture()
     let hub = f.root + "/proj/sparse-checkout"
