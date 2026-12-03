@@ -19,6 +19,13 @@ import Testing
     #expect(list?.output.contains(host) == true)
 }
 
+@Test func cloneCreatesTheFolder() async throws {
+    let f = try await Fixture()
+    let host = "github.example.invalid"
+    let clone = await #expect(throws: ShellError.self) { try await Git.clone("a/b", host: host, into: f.root + "/Documents/git-grail") }
+    #expect(clone?.output.contains(host) == true)  // gh ran in the new folder
+}
+
 @Test func listsServersThatGhHasLoginFor() async throws {
     let f = try await Fixture()
     let gh = f.root + "/gh"

@@ -62,7 +62,7 @@ struct CloneSheet: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("githubHost") private var host = "github.com"
     @State private var repo = ""
-    @State private var parent = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Developer").path
+    @State private var parent = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents/git-grail").path
     @State private var servers: [String] = []
     @State private var repos: [RemoteRepo] = []
     @State private var loadError: String?

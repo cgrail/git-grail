@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A clone goes to `~/Documents/git-grail` by default. The app creates the folder if it does not exist.
 - Each sync removes the worktree and the branch of a merged pull request, local and on origin. It keeps a worktree with work that is not in the pull request.
 - The check list of a pull request is open if a check failed.
 - Suggest Message is off if the message box has text. Claude gets no tools for the suggestion.

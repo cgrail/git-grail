@@ -13,4 +13,5 @@ Todo
 - [ ] show status of which branch/worktree is already pushed and where a pr is already there, show the pr number as part of the label like `todo (4711)` and build status like ✅ or ❌
 - [ ] in the tree with worktrees show the 2 of the largest files which are changed so that it's simpler to see which branches contain which file changes. add an option in the menu to show/hide changed files
 - [ ] always show labels in the menu by default
-- [ ] show propper error messages if git cli, gh cli is not installed or login failed. show 
+- [ ] add support for cli. use libghostty. by default it should be shown at the bottom. but it should also be possible to have 
+- [ ] show propper error messages if git cli, gh cli is not installed or login failed. show command line commands. allow to start terminal 

@@ -105,7 +105,9 @@ public enum Git {
     }
 
     /// Clones `owner/name` from the GitHub server `host` with gh into `<parent>/<name>` and returns the hub path.
+    /// If `parent` does not exist, it creates it.
     public static func clone(_ nameWithOwner: String, host: String = "github.com", into parent: String) async throws -> String {
+        try FileManager.default.createDirectory(atPath: parent, withIntermediateDirectories: true)
         let name = nameWithOwner.split(separator: "/").last.map(String.init) ?? nameWithOwner
         let path = [parent, name, hub].joined(separator: "/")
         try await Shell.run("gh", ["repo", "clone", host + "/" + nameWithOwner, path, "--", "--no-checkout"], in: parent)
