@@ -135,6 +135,27 @@ struct TerminalBelow<Page: View>: View {
     }
 }
 
+/// The bar at the bottom of the window. Its button at the right shows or hides the terminal.
+struct TerminalToggleBar: View {
+    @AppStorage("showTerminal") private var showTerminal = true
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Divider()
+            HStack {
+                Spacer()
+                Toggle(isOn: $showTerminal) { Label("Terminal", systemImage: "terminal") }
+                    .toggleStyle(.button)
+                    .buttonStyle(.accessoryBar)
+                    .help("Show or hide the terminal (⌃`)")
+            }
+            .font(.caption)
+            .padding(.horizontal, 6).padding(.vertical, 2)
+        }
+        .background(.bar)
+    }
+}
+
 /// The shells of the selected worktree. For a project they are the shells of the main worktree.
 struct TerminalPane: View {
     @Environment(AppModel.self) private var model

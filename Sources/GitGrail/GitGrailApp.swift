@@ -9,6 +9,8 @@ struct GitGrailApp: App {
     @AppStorage("showToolbarLabels") private var showToolbarLabels = true
     @AppStorage("showTerminal") private var showTerminal = true
     @AppStorage("terminalPlacement") private var terminalPlacement = TerminalPlacement.bottom
+    @AppStorage("showActionLog") private var showActionLog = false
+    @AppStorage("showPullRequest") private var showPullRequest = true
 
     init() {
         // Needed when the binary runs outside an app bundle, for example from `swift run`.
@@ -27,6 +29,8 @@ struct GitGrailApp: App {
             CommandGroup(after: .sidebar) {
                 Toggle("Show Changed Files", isOn: $showChangedFiles)
                 Toggle("Show Toolbar Labels", isOn: $showToolbarLabels)
+                Toggle("Show Pull Request", isOn: $showPullRequest)
+                Toggle("Show Action Log", isOn: $showActionLog).keyboardShortcut("l", modifiers: [.command, .option])
                 Divider()
                 Toggle("Show Terminal", isOn: $showTerminal).keyboardShortcut("`", modifiers: .control)
                 Picker("Terminal Placement", selection: $terminalPlacement) {
@@ -36,9 +40,22 @@ struct GitGrailApp: App {
             CommandGroup(after: .newItem) {
                 Button("Add Project…") { addProjectPanel(model) }.keyboardShortcut("o")
             }
+            CommandGroup(after: .undoRedo) {
+                Divider()
+                Button("Undo All Changes") { if let wt = model.selectedWorktree { Task { await model.undoAll(wt) } } }
+                    .keyboardShortcut("z", modifiers: [.command, .option])
+                    .disabled((model.selectedStatus?.changedFiles ?? 0) == 0 || model.busy)
+                Button("Redo Changes") { if let wt = model.selectedWorktree { Task { await model.redo(wt) } } }
+                    .keyboardShortcut("z", modifiers: [.command, .option, .shift])
+                    .disabled((model.selectedStatus?.redoCount ?? 0) == 0 || model.busy)
+            }
             CommandMenu("Git") {
                 Button("Refresh") { Task { await model.refreshSelected() } }.keyboardShortcut("r")
                 Button("Sync All Now") { Task { await model.syncAll() } }.keyboardShortcut("r", modifiers: [.command, .shift])
+                Divider()
+                Button("Push") { if let wt = model.selectedFeatureWorktree { Task { await model.push(wt) } } }
+                    .keyboardShortcut("p", modifiers: [.command, .shift])
+                    .disabled(model.selectedFeatureWorktree == nil || model.busy)
             }
         }
     }
@@ -74,44 +91,47 @@ struct ToolbarLabels: ViewModifier {
 
 struct ContentView: View {
     @Environment(AppModel.self) private var model
-    @State private var showLog = false
     @State private var showClone = false
     @State private var newWorktreeFor: String?
     @State private var terminals = Terminals()
     @AppStorage("showTerminal") private var showTerminal = true
     @AppStorage("terminalPlacement") private var terminalPlacement = TerminalPlacement.bottom
+    @AppStorage("showActionLog") private var showLog = false
 
     var body: some View {
         @Bindable var model = model
         NavigationSplitView {
             SidebarView(newWorktreeFor: $newWorktreeFor)
                 .navigationSplitViewColumnWidth(min: 220, ideal: 280)
-        } detail: {
-            if !showTerminal {
-                page
-            } else if terminalPlacement == .tab {
-                TabView(selection: $terminals.tabSelected) {
-                    page.tabItem { Text("Worktree") }.tag(false)
-                    TerminalPane().tabItem { Text("Terminal") }.tag(true)
+                // In the sidebar column, so the buttons show above the sidebar, next to its toggle.
+                .toolbar {
+                    ToolbarItemGroup {
+                        if model.busy || model.syncing { ProgressView().controlSize(.small) }
+                        Button { Task { await model.syncAll() } } label: { Label("Sync", systemImage: "arrow.clockwise") }
+                            .help(model.lastSync.map { "Last sync: \($0.formatted(date: .omitted, time: .standard))" } ?? "Sync")
+                        Menu {
+                            Button("Add Existing Repo…") { addProjectPanel(model) }
+                            Button("Clone from GitHub…") { showClone = true }
+                        } label: { Label("Add Project", systemImage: "plus") }
+                            .help("Add Project")
+                    }
                 }
-            } else {
-                TerminalBelow { page }
+        } detail: {
+            VStack(spacing: 0) {
+                if !showTerminal {
+                    page
+                } else if terminalPlacement == .tab {
+                    TabView(selection: $terminals.tabSelected) {
+                        page.tabItem { Text("Worktree") }.tag(false)
+                        TerminalPane().tabItem { Text("Terminal") }.tag(true)
+                    }
+                } else {
+                    TerminalBelow { page }
+                }
+                TerminalToggleBar()
             }
         }
         .inspector(isPresented: $showLog) { LogView().inspectorColumnWidth(min: 260, ideal: 340) }
-        .toolbar {
-            ToolbarItemGroup { Group {
-                if model.busy || model.syncing { ProgressView().controlSize(.small) }
-                Button { Task { await model.syncAll() } } label: { Label("Sync", systemImage: "arrow.triangle.2.circlepath") }
-                    .help(model.lastSync.map { "Last sync: \($0.formatted(date: .omitted, time: .standard))" } ?? "Sync")
-                Menu {
-                    Button("Add Existing Repo…") { addProjectPanel(model) }
-                    Button("Clone from GitHub…") { showClone = true }
-                } label: { Label("Add Project", systemImage: "plus") }
-                Button { showLog.toggle() } label: { Label("Action Log", systemImage: "list.bullet.rectangle") }
-                Toggle(isOn: $showTerminal) { Label("Terminal", systemImage: "terminal") }.help("Show or hide the terminal (⌃`)")
-            }.toolbarLabels() }
-        }
         .sheet(isPresented: $showClone) { CloneSheet() }
         .sheet(item: $newWorktreeFor) { NewWorktreeSheet(project: $0) }
         .alert("Git Grail", isPresented: Binding { model.alert != nil } set: { if !$0 { model.alert = nil } }) {

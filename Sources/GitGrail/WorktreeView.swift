@@ -10,7 +10,6 @@ enum FilesMode {
 struct WorktreeView: View {
     @Environment(AppModel.self) private var model
     let wt: String
-    @State private var removeTarget: Worktree?
     @AppStorage("showPullRequest") private var showPullRequest = true
     @State private var mode = FilesMode.changes
     @State private var pushTarget: String?  // another branch of origin to push to, after the user confirms
@@ -23,7 +22,7 @@ struct WorktreeView: View {
             let pr = isMain ? nil : model.pullRequests[wt]?.pr
             let shown = pr == nil && mode == .pullRequest ? FilesMode.changes : mode
             VStack(spacing: 0) {
-                header(p, s, isMain: isMain)
+                header(p, w, s, isMain: isMain)
                     .confirmationDialog("Push \(w.name) to \(pushTarget ?? "")?",
                                         isPresented: Binding { pushTarget != nil } set: { if !$0 { pushTarget = nil } },
                                         presenting: pushTarget) { target in
@@ -78,16 +77,18 @@ struct WorktreeView: View {
             }
             .navigationTitle(w.name)
             .navigationSubtitle(wt)
-            .toolbar { actions(p, w, s, isMain: isMain) }
+            .toolbar {
+                Button { model.openInEditor(wt) } label: { Label("Open in VS Code", systemImage: "chevron.left.forwardslash.chevron.right") }
+                    .toolbarLabels()
+            }
             .task { await model.loadFiles(wt) }
             .onChange(of: hideWhitespace) { Task { await model.loadDiff(wt); await model.loadCommitFiles(wt) } }
-            .removeWorktreeDialog($removeTarget)
         } else {
             ContentUnavailableView("Worktree not found", systemImage: "questionmark.folder")
         }
     }
 
-    private func header(_ p: Project, _ s: WorktreeStatus, isMain: Bool) -> some View {
+    private func header(_ p: Project, _ w: Worktree, _ s: WorktreeStatus, isMain: Bool) -> some View {
         HStack(spacing: 10) {
             StatusIcon(state: s.state).font(.title)
             VStack(alignment: .leading, spacing: 2) {
@@ -102,6 +103,7 @@ struct WorktreeView: View {
                 }
             }
             Spacer()
+            if !isMain { branchActions(p, w).controlSize(.large) }
             if !isMain && s.behind > 0 {
                 Button { Task { await model.rebase(wt) } } label: {
                     Label("Rebase on main", systemImage: "arrow.triangle.pull")
@@ -126,33 +128,23 @@ struct WorktreeView: View {
         }
     }
 
-    @ToolbarContentBuilder
-    private func actions(_ p: Project, _ w: Worktree, _ s: WorktreeStatus, isMain: Bool) -> some ToolbarContent {
-        ToolbarItemGroup { Group {
-            Button { Task { await model.undoAll(wt) } } label: { Label("Undo All", systemImage: "arrow.uturn.backward") }
-                .help("Remove all changes. Redo brings them back.")
-                .disabled(s.changedFiles == 0 || model.busy)
-            Button { Task { await model.redo(wt) } } label: { Label("Redo", systemImage: "arrow.uturn.forward") }
-                .help(s.redoCount > 0 ? "Bring back the last removed changes (\(s.redoCount) saved)" : "Nothing to redo")
-                .disabled(s.redoCount == 0 || model.busy)
-            Button { model.openInEditor(wt) } label: { Label("Open in VS Code", systemImage: "chevron.left.forwardslash.chevron.right") }
-            if !isMain {
-                Menu {
-                    ForEach(p.branches.filter { $0 != w.branch }, id: \.self) { b in
-                        Button("Push to \(b)…") { pushTarget = b }
-                    }
-                } label: {
-                    Label("Push", systemImage: "arrow.up.circle")
-                } primaryAction: {
-                    Task { await model.push(wt) }
-                }
-                .help("Push this branch. Open the menu to push it to another branch of origin.")
-                .disabled(model.busy)
-                Toggle(isOn: $showPullRequest) { Label("Pull Request", systemImage: "arrow.triangle.merge") }
-                    .help("Show or hide the pull request")
-                Button(role: .destructive) { removeTarget = w } label: { Label("Remove Worktree", systemImage: "trash") }
-                    .disabled(wt == p.path || model.busy)
+    /// Push and Pull Request, next to Rebase on main.
+    @ViewBuilder
+    private func branchActions(_ p: Project, _ w: Worktree) -> some View {
+        Menu {
+            ForEach(p.branches.filter { $0 != w.branch }, id: \.self) { b in
+                Button("Push to \(b)…") { pushTarget = b }
             }
-        }.toolbarLabels() }
+        } label: {
+            Label("Push", systemImage: "arrow.up.circle")
+        } primaryAction: {
+            Task { await model.push(wt) }
+        }
+        .fixedSize()
+        .help("Push this branch. Open the menu to push it to another branch of origin.")
+        .disabled(model.busy)
+        Toggle(isOn: $showPullRequest) { Label("Pull Request", systemImage: "arrow.triangle.merge") }
+            .toggleStyle(.button)
+            .help("Show or hide the pull request")
     }
 }

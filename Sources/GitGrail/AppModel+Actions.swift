@@ -102,6 +102,17 @@ extension AppModel {
         await perform("Add to .gitignore", on: wt) { try Git.ignore(wt, file: file); return file.path }
     }
 
+    /// The status of the selected worktree, for the menu commands. Nil if no worktree is selected.
+    var selectedStatus: WorktreeStatus? {
+        selectedWorktree.flatMap { wt in project(ofWorktree: wt).map { $0.status[wt] ?? WorktreeStatus() } }
+    }
+
+    /// The selected worktree if it has a feature branch, which you can push. Nil for main or a project.
+    var selectedFeatureWorktree: String? {
+        guard let wt = selectedWorktree, let (p, w) = worktree(wt), w.branch != p.main else { return nil }
+        return wt
+    }
+
     func undoAll(_ wt: String) async {
         await perform("Undo all changes", on: wt) { try await Git.undoAll(wt); return nil }
     }
