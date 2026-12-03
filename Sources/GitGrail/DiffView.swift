@@ -26,7 +26,7 @@ struct DiffView: View {
     @AppStorage("wrapLines") private var wrap = false
     @State private var colored = (text: "", lines: [DiffLine]())  // the lines of `text` with their syntax colors
     @State private var shift: CGFloat = 0  // how far both sides of the dual pane scroll sideways
-    @State private var maxShift: CGFloat = 0
+    @State private var bar = ScrollBar(page: 0, content: 0)  // the latest `sideBar`, for `scroll`
     @State private var width: CGFloat = 0
     @State private var hovering = false
     @State private var monitor: Any?
@@ -37,13 +37,13 @@ struct DiffView: View {
         let lines = colored.text == text ? colored.lines : Array(Parse.diffLines(text).prefix(Self.maxLines))
         let code = lines.filter { $0.kind != .header }  // the file names are in the file list already
         let placed = Parse.place(reviewComments, in: text)
-        // The dual pane keeps the width of the view. Its two sides scroll sideways together, see `scroll`.
+        // The dual pane keeps the width of the view. Its two sides scroll sideways together, see `scroll` and `SideScrollBar`.
         let axes: Axis.Set = wrap || style == .dualPane ? .vertical : [.vertical, .horizontal]
         // A lazy stack that scrolls sideways takes the width of its first rows, so the later rows wrap.
         // It gets the width of the longest line (a tab counts as 4 characters) or of the view.
         let longest = wrap ? 0 : lines.map { $0.raw.utf8.reduce(0) { $0 + ($1 == 9 ? 4 : 1) } }.max() ?? 0
         // 16 is the padding, 64 the gutter of one side
-        let sideMax = max(0, CGFloat(longest) * Self.charWidth - ((width - 16) / 2 - 64))
+        let sideBar = ScrollBar(page: (width - 16) / 2 - 64, content: CGFloat(longest) * Self.charWidth)
         let fromGitHub = comment != nil  // the pull request diff comes from GitHub with all whitespace changes
         VStack(spacing: 0) {
             HStack {
@@ -77,27 +77,27 @@ struct DiffView: View {
                         }
                     case .dualPane:
                         ForEach(Parse.sideBySide(code)) { row in
-                            DualPaneRow(row: row, comment: comment, shift: wrap ? nil : min(shift, sideMax)).lineLimit(wrap ? nil : 1)
+                            DualPaneRow(row: row, comment: comment, shift: wrap ? nil : sideBar.clamp(shift)).lineLimit(wrap ? nil : 1)
                             thread(placed.lines, Set([row.left?.id, row.right?.id].compactMap { $0 }).sorted())
                         }
                     }
                 }
                 .textSelection(.enabled)
-                .containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in
-                    // 16 is the padding, 120 the gutter
-                    max(width - 16, style == .dualPane ? 0 : CGFloat(longest) * Self.charWidth + 120)
-                }
+                .modifier(LinesWidth(sideways: axes.contains(.horizontal), longest: CGFloat(longest) * Self.charWidth + 120))  // 120 is the gutter
                 .padding(8)
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .onHover { hovering = $0 }
-            .onChange(of: sideMax, initial: true) { maxShift = $1 }
+            .onChange(of: sideBar, initial: true) { bar = $1 }
             .background(Color(nsColor: .textBackgroundColor))
             .overlay {
                 if text.isEmpty {
                     Text(hideWhitespace && !fromGitHub ? "No diff to show. Whitespace changes are hidden." : "Select a file to see its diff")
                         .foregroundStyle(.secondary)
                 }
+            }
+            if style == .dualPane, !wrap, sideBar.range > 0 {
+                SideScrollBar(shift: $shift, bar: sideBar).frame(height: SideScrollBar.height)
             }
         }
         .onAppear { monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel, handler: scroll) }
@@ -114,7 +114,7 @@ struct DiffView: View {
     private func scroll(_ event: NSEvent) -> NSEvent? {
         guard hovering, style == .dualPane, !wrap, abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) else { return event }
         let step: CGFloat = event.hasPreciseScrollingDeltas ? 1 : 10  // a mouse wheel counts in lines
-        shift = min(max(shift - event.scrollingDeltaX * step, 0), maxShift)
+        shift = bar.clamp(shift - event.scrollingDeltaX * step)
         return nil
     }
 
@@ -122,6 +122,22 @@ struct DiffView: View {
     @ViewBuilder private func thread(_ lines: [Int: [ReviewComment]], _ ids: [Int]) -> some View {
         let comments = ids.flatMap { lines[$0] ?? [] }
         if !comments.isEmpty { ReviewThread(comments: comments) }
+    }
+}
+
+/// The width of the diff lines.
+/// A scroll view that scrolls sideways gives its lines no width, so they get the width of the view or of the longest line.
+/// A scroll view that does not scroll sideways gives its own width. The lines start at its left edge.
+private struct LinesWidth: ViewModifier {
+    let sideways: Bool
+    let longest: CGFloat  // the width of the longest line with its gutter
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if sideways {
+            content.containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in max(width - 16, longest) }  // 16 is the padding
+        } else {
+            content.frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 }
 

@@ -36,3 +36,12 @@ let sampleDiff = """
     ])
     #expect(Set(rows.map(\.id)).count == rows.count)
 }
+
+@Test func scrollBarKeepsTheOffsetInItsRange() {
+    let bar = ScrollBar(page: 100, content: 400)
+    #expect(bar.range == 300 && bar.knob == 0.25)
+    #expect(bar.value(of: 150) == 0.5 && bar.value(of: 900) == 1 && bar.offset(at: 0.5) == 150)
+    #expect(bar.offset(250, pages: 1) == 300 && bar.offset(50, pages: -1) == 0 && bar.clamp(-20) == 0)
+    let short = ScrollBar(page: 100, content: 80)  // the content fits, so nothing scrolls
+    #expect(short.range == 0 && short.knob == 1 && short.value(of: 20) == 0 && short.offset(at: 1) == 0)
+}
