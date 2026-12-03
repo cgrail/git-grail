@@ -107,7 +107,7 @@ The app checks for conflicts with `git merge-tree`. It does not change your work
 ### Files, diff and commit
 
 - The worktree page lists the changed files. Select a file to see its diff.
-- Select **History** above the file list to see the commits of the worktree, newest first. Select a commit to see its changed files. Select a file to see its diff.
+- Select **History** above the file list to see the commits of the worktree, newest first. Select a commit to see its changed files to the right of the commits. Select a file to see its diff to the right of the files.
   A merge commit shows the changes that it brought in. The list shows the last 1000 commits.
 - Select **Graph** above the commits to see the local branches of the project and how they merge. Each commit shows its branches and tags.
   To hide a branch, clear it in the **Branches** menu. The app keeps the hidden branches until it quits.

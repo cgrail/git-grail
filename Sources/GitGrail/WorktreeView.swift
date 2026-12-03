@@ -51,7 +51,9 @@ struct WorktreeView: View {
                         case .pullRequest: if let pr { PullRequestFiles(wt: wt, pr: pr) }
                         }
                     }
-                    .frame(minWidth: 240, idealWidth: 320, maxWidth: 500)
+                    // The history shows the commits and their files side by side, so it needs more room.
+                    .frame(minWidth: shown == .history ? 440 : 240, idealWidth: shown == .history ? 620 : 320,
+                           maxWidth: shown == .history ? 1000 : 500)
                     Group {
                         switch shown {
                         case .changes: DiffView(text: model.diff)

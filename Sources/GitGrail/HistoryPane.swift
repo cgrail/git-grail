@@ -1,7 +1,7 @@
 import GrailCore
 import SwiftUI
 
-/// The commits of the worktree, newest first. Select a commit to see its changed files.
+/// The commits of the worktree, newest first, and to their right the changed files of the selected commit.
 /// The graph shows the branches of the project and how they merge. The user can hide branches.
 struct HistoryPane: View {
     @Environment(AppModel.self) private var model
@@ -13,7 +13,7 @@ struct HistoryPane: View {
         @Bindable var model = model
         let hidden = model.hiddenBranches[model.project(ofWorktree: wt)?.path ?? wt] ?? []
         let rows = graph ? Parse.graph(model.history) : []
-        VSplitView {
+        HSplitView {
             VStack(spacing: 0) {
                 HStack {
                     Toggle("Graph", isOn: $graph).toggleStyle(.checkbox)
@@ -48,12 +48,12 @@ struct HistoryPane: View {
                 }
                 .overlay { if model.history.isEmpty { Text("No commits").foregroundStyle(.secondary) } }
             }
-            .frame(minHeight: 120)
+            .frame(minWidth: 240, idealWidth: 340)
             List(model.commitFiles, selection: $model.selectedCommitFile) { f in
                 Text(f.path).lineLimit(1).truncationMode(.head).tag(f.path)
             }
             .overlay { if model.commitFiles.isEmpty { Text("No files").foregroundStyle(.secondary) } }
-            .frame(minHeight: 80)
+            .frame(minWidth: 180, idealWidth: 280)
         }
         .task(id: "\(heads) \(graph)") { await model.loadHistory(wt, graph: graph) }
         .onChange(of: model.selectedCommit) { Task { await model.loadCommitFiles(wt) } }
