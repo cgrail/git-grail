@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Terminal** in the toolbar shows or hides the terminal.
 - The app has an icon: a gold grail with a git branch.
 - A worktree can have more than one shell. **+** above the terminal starts a shell. Its menu starts another shell, for example fish, and sets the default shell.
 - The Integrated and the Dual Pane diff color Markdown files: headings, lists, code, links, and bold and italic text.

@@ -100,7 +100,7 @@ The terminal shows below the page. It uses libghostty, the core of the Ghostty t
   To start another shell, for example `fish`, open the menu next to **+**. The menu lists the shells in `/etc/shells`.
 - To change the default shell, select **Default Shell** in the menu next to **+**. **Login Shell** is the shell of your user account.
 - To show the terminal as a tab next to the page, select **View → Terminal Placement → Tab**.
-- To show or hide the terminal, select **View → Show Terminal** (⌃`).
+- To show or hide the terminal, select **Terminal** in the toolbar, or **View → Show Terminal** (⌃`).
 
 ### Sync
 

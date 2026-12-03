@@ -113,6 +113,7 @@ struct ContentView: View {
                     Button("Clone from GitHub…") { showClone = true }
                 } label: { Label("Add Project", systemImage: "plus") }
                 Button { showLog.toggle() } label: { Label("Action Log", systemImage: "list.bullet.rectangle") }
+                Toggle(isOn: $showTerminal) { Label("Terminal", systemImage: "terminal") }.help("Show or hide the terminal (⌃`)")
             }.toolbarLabels() }
         }
         .sheet(isPresented: $showClone) { CloneSheet() }
