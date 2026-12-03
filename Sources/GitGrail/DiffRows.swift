@@ -114,6 +114,7 @@ struct DualPaneRow: View {
                 Divider()
                 side(row.right, number: row.right?.new, canComment: true)
             }
+            .fixedSize(horizontal: false, vertical: true)  // the row gets the height of its taller side
         }
     }
 
@@ -128,7 +129,8 @@ struct DualPaneRow: View {
                 CodeText(line: line).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)  // both sides get the same width
+        // Both sides get the same width. A side fills the row, so a wrapped line on the other side leaves no white gap.
+        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(line?.background ?? Color.secondary.opacity(0.06))  // a side with no line is gray
     }
 }
