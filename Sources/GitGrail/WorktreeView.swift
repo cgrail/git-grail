@@ -45,7 +45,9 @@ struct WorktreeView: View {
                             Text("History").tag(FilesMode.history)
                             if pr != nil { Text("Pull Request").tag(FilesMode.pullRequest) }
                         }
-                        .pickerStyle(.segmented).labelsHidden().padding(6)
+                        .pickerStyle(.segmented).labelsHidden().fixedSize().padding(6)
+                        // Leading, so the tabs stay put when History widens the pane.
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         switch shown {
                         case .changes: FilesPane(wt: wt)
                         case .history: HistoryPane(wt: wt, heads: p.worktrees.map(\.head))

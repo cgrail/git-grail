@@ -96,7 +96,8 @@ struct ContentView: View {
                 }
             } else {
                 VSplitView {
-                    page
+                    // The split hands spare height to the terminal unless the page asks for it.
+                    page.frame(minHeight: 200, idealHeight: 2000, maxHeight: .infinity)
                     TerminalPane().frame(minHeight: 100, idealHeight: 220)
                 }
             }
@@ -141,6 +142,7 @@ extension ContentView {
         case .project(let path): ProjectView(path: path, newWorktreeFor: $newWorktreeFor)
         case .worktree(let wt): WorktreeView(wt: wt).id(wt)
         case nil: ContentUnavailableView("Select a project or worktree", systemImage: "arrow.triangle.branch")
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }

@@ -19,7 +19,6 @@ struct LogView: View {
             }
         }
         .overlay { if model.log.isEmpty { Text("No actions yet").foregroundStyle(.secondary) } }
-        .navigationTitle("Action Log")
     }
 }
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The terminal opens at a small height below the page, and fills the full width when nothing is selected. The **Changes** and **History** tabs stay in place when you switch between them. The window title no longer says "Action Log" when the log is closed.
 - The gear menu of the diff has **Hide Whitespace Changes** and **Wrap Lines**. Without wrap, the diff scrolls sideways in each style.
 - The History view shows three columns: the commits, the changed files of the selected commit, and the diff of the selected file.
 - If the main worktree has changes or commits that are not on origin, the sidebar and the page of the main worktree show a warning. The warning shows at once, not only after the next sync.
