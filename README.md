@@ -1,8 +1,24 @@
-# git-grail
+<p align="center"><img src="Sources/GitGrail/Assets.xcassets/AppIcon.appiconset/icon_256.png" width="128" alt="The Git Grail icon: a gold grail with a git branch"></p>
 
-Git Grail is a native macOS git client for work with worktrees.
-It runs the `git` and `gh` command-line tools for every action and keeps no credentials of its own.
-Fetch, push, clone and pull requests use the login that `git` and `gh` already have.
+# Git Grail
+
+**A native macOS git client for people who work on many branches at the same time.**
+
+Each branch gets its own worktree, and Git Grail keeps all of them in one window.
+You see at a glance which branch is behind, which has conflicts and which pull request failed its checks.
+Git Grail keeps main up to date and removes the worktrees of merged pull requests for you.
+
+## Why Git Grail
+
+- **Every branch in its own folder.** A new feature branch gets its own worktree. You never stash to switch branches again.
+- **Know about conflicts before you rebase.** Each worktree shows if it is behind main and if a rebase has conflicts. The check does not touch your files.
+- **Main that stays up to date.** Every 90 seconds the app fetches and resets main to origin. If main has work of yours, the app keeps it and offers to move it to a new branch.
+- **No old worktrees.** When a pull request merges, the app removes its worktree and branch. If a worktree has work that is not in the pull request, the app keeps it.
+- **Pull requests next to the code.** Create, read, comment on and merge a pull request in a pane next to its worktree. The pane shows the checks and the review state.
+- **Diffs that are easy to read.** Classic, Integrated or Dual Pane, with colors for Swift, Java, JavaScript, TypeScript, JSON, XML and Markdown.
+- **A real terminal in each worktree.** Start as many shells as you like, for example zsh and fish. Show the terminal below the page or as a full tab.
+- **Commit messages from Claude.** **Suggest Message** asks the `claude` CLI for a message about the files in the commit.
+- **No new passwords.** Git Grail runs `git` and `gh` for each action and keeps no credentials of its own. It uses the login that `git` and `gh` already have.
 
 ## Requirements
 
