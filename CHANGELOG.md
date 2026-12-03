@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **New Worktree** is next to the project name in the sidebar, as in VS Code. It shows when the pointer is on the project. The project page no longer has it in the toolbar.
 - The toolbar has fewer buttons. **Sync** and **+** are above the sidebar. **Push** and **Pull Request** are next to **Rebase on main**.
 - **Terminal** is at the bottom right of the window.
 - The menus have the actions that left the toolbar: **Edit → Undo All Changes** (⌥⌘Z), **Edit → Redo Changes** (⇧⌥⌘Z), **View → Show Action Log** (⌥⌘L), **View → Show Pull Request** and **Git → Push** (⇧⌘P).
