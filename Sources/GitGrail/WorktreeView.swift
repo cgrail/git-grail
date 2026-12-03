@@ -78,8 +78,11 @@ struct WorktreeView: View {
             .navigationTitle(w.name)
             .navigationSubtitle(wt)
             .toolbar {
-                Button { model.openInEditor(wt) } label: { Label("Open in VS Code", systemImage: "chevron.left.forwardslash.chevron.right") }
-                    .toolbarLabels()
+                // The VS Code brand guidelines ask for its blue icon next to "Open in VS Code", not a tinted symbol.
+                Button { model.openInEditor(wt) } label: {
+                    Label { Text("Open in VS Code") } icon: { Image("VSCode").renderingMode(.original) }
+                }
+                .toolbarLabels()
             }
             .task { await model.loadFiles(wt) }
             .onChange(of: hideWhitespace) { Task { await model.loadDiff(wt); await model.loadCommitFiles(wt) } }
