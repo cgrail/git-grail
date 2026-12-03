@@ -1,4 +1,5 @@
 import GhosttyTerminal
+import GrailCore
 import SwiftUI
 
 /// Where the terminal shows: below the page, or as a tab next to it.
@@ -16,6 +17,7 @@ enum TerminalPlacement: String, CaseIterable {
 /// One shell per folder, so each worktree keeps its own session when you select another one.
 @MainActor @Observable final class Terminals {
     private(set) var folders: [String] = []
+    var tabSelected = false  // in the tab placement: true when the terminal tab shows
     private var states: [String: TerminalViewState] = [:]
 
     func state(_ folder: String) -> TerminalViewState? { states[folder] }
@@ -29,6 +31,45 @@ enum TerminalPlacement: String, CaseIterable {
             folders.append(folder)
         }
         for (f, s) in states { s.isSurfaceVisible = f == folder }
+    }
+
+    /// Shows the shell of `folder` and runs `command` in it.
+    func run(_ command: String, in folder: String) {
+        show(folder)
+        tabSelected = true
+        guard let state = states[folder] else { return }
+        Task {
+            // A new shell has no surface until its view appears, so try again for a few seconds.
+            for _ in 0..<50 {
+                if state.paste(text: command) { _ = state.sendKey(.enter); return }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        }
+    }
+}
+
+/// An error, and if the app knows a fix, its command and a button that runs it in the terminal.
+struct ErrorView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Terminals.self) private var terminals
+    @AppStorage("showTerminal") private var showTerminal = true
+    let error: String
+    var before: () -> Void = {}  // for example, close the sheet that shows the error
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let fix = Fix.of(error) {
+                Text(fix.problem).bold()
+                Text(fix.command).font(.body.monospaced()).textSelection(.enabled)
+                Button("Run in Terminal") {
+                    before()
+                    showTerminal = true
+                    terminals.run(fix.command, in: model.terminalFolder)
+                }
+            }
+            Text(error).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+        }
+        .foregroundStyle(.red)
     }
 }
 

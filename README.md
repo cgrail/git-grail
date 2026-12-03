@@ -12,6 +12,17 @@ Fetch, push, clone and pull requests use the login that `git` and `gh` already h
 - The `claude` CLI, logged in, for **Suggest Message**
 - Visual Studio Code, for "Open in VS Code"
 
+If `git` or `gh` is not installed, or has no login, the error shows the command that fixes it:
+
+| Problem | Command |
+|---------|---------|
+| `gh` is not installed | `brew install gh` |
+| `git` is not installed | `xcode-select --install` |
+| `gh` is not logged in | `gh auth login` |
+| `git` has no login for GitHub | `gh auth setup-git` |
+
+Select **Run in Terminal** to run the command in the terminal of the app.
+
 ## Build and run
 
 ```sh

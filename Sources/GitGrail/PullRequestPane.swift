@@ -23,10 +23,7 @@ struct PullRequestPane: View {
 
     private func empty(_ error: String?) -> some View {
         VStack(spacing: 10) {
-            Text(error ?? "This branch has no pull request.")
-                .foregroundStyle(error == nil ? .secondary : Color.red)
-                .multilineTextAlignment(.center)
-                .textSelection(.enabled)
+            if let error { ErrorView(error: error) } else { Text("This branch has no pull request.").foregroundStyle(.secondary) }
             Button("Create Pull Request") { Task { await model.createPullRequest(wt) } }
                 .help(canCreate ? "Push and create a pull request with gh. The branch description is the title." : "Commit a change first")
                 .disabled(!canCreate || model.busy)

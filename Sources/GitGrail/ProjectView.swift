@@ -11,7 +11,7 @@ struct ProjectView: View {
         if let p = model.project(path) {
             List {
                 if let error = p.error {
-                    Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+                    ErrorView(error: error)
                 }
                 if p.mainHasChanges {
                     HStack {

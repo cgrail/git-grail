@@ -90,9 +90,9 @@ struct ContentView: View {
             if !showTerminal {
                 page
             } else if terminalPlacement == .tab {
-                TabView {
-                    page.tabItem { Text("Worktree") }
-                    TerminalPane().tabItem { Text("Terminal") }
+                TabView(selection: $terminals.tabSelected) {
+                    page.tabItem { Text("Worktree") }.tag(false)
+                    TerminalPane().tabItem { Text("Terminal") }.tag(true)
                 }
             } else {
                 VSplitView {
@@ -101,7 +101,6 @@ struct ContentView: View {
                 }
             }
         }
-        .environment(terminals)
         .inspector(isPresented: $showLog) { LogView().inspectorColumnWidth(min: 260, ideal: 340) }
         .toolbar {
             ToolbarItemGroup { Group {
@@ -118,11 +117,21 @@ struct ContentView: View {
         .sheet(isPresented: $showClone) { CloneSheet() }
         .sheet(item: $newWorktreeFor) { NewWorktreeSheet(project: $0) }
         .alert("Git Grail", isPresented: Binding { model.alert != nil } set: { if !$0 { model.alert = nil } }) {
+            if let fix = Fix.of(model.alert ?? "") {
+                Button("Run \(fix.command) in Terminal") {
+                    showTerminal = true
+                    terminals.run(fix.command, in: model.terminalFolder)
+                }
+            }
             Button("OK") {}
-        } message: { Text(model.alert ?? "") }
+        } message: {
+            let fix = Fix.of(model.alert ?? "")
+            Text([fix.map { "\($0.problem)\nTo fix it, run: \($0.command)" }, model.alert].compactMap { $0 }.joined(separator: "\n\n"))
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task { await model.refreshSelected() }
         }
+        .environment(terminals)
     }
 }
 

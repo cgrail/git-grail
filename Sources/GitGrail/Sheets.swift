@@ -104,7 +104,7 @@ struct CloneSheet: View {
             }
             .overlay {
                 if loading { ProgressView() }
-                else if let loadError { Text(loadError).foregroundStyle(.red).padding() }
+                else if let loadError { ErrorView(error: loadError) { dismiss() }.padding() }
             }
             TextField("Repo", text: $repo, prompt: Text("owner/name"))
             HStack {

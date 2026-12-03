@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- If `git` or `gh` is not installed, or gh or git has no login, the error says so and shows the command that fixes it. **Run in Terminal** runs the command in the terminal of the app.
 - A terminal shows below the page. Each worktree has its own shell, which keeps running when you select another worktree. **View → Terminal Placement** moves the terminal into a tab. **View → Show Terminal** (⌃`) shows or hides it.
 - The toolbar buttons show their names next to the icons. **View → Show Toolbar Labels** turns the names off.
 - Under each worktree, the sidebar shows the two files with the most changed lines. **View → Show Changed Files** shows or hides them.
