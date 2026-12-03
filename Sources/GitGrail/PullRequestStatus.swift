@@ -2,8 +2,10 @@ import GrailCore
 import SwiftUI
 
 /// The state of a pull request: draft, review, conflicts and checks. Each check links to its page.
+/// A failed check opens the list.
 struct PullRequestStatus: View {
     let pr: PullRequest
+    @State private var expanded: Bool?
 
     var body: some View {
         let checks = pr.statusCheckRollup
@@ -19,7 +21,7 @@ struct PullRequestStatus: View {
                 if pr.isOpen && pr.mergeable == "CONFLICTING" { chip("Conflicts with main", .red) }
             }
             if let result = pr.checkResult {
-                DisclosureGroup {
+                DisclosureGroup(isExpanded: Binding { expanded ?? (result == .failed) } set: { expanded = $0 }) {
                     ForEach(checks, id: \.self) { c in
                         HStack(spacing: 6) {
                             CheckIcon(result: c.result)

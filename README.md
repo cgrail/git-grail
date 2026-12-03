@@ -57,6 +57,8 @@ Run the tests and see the coverage of each core file:
 Every 90 seconds the app runs `git fetch --prune origin` for each project.
 Then it runs `git reset --hard origin/main` in the main worktree.
 If the main worktree has changes, the app does not reset it and shows a warning on the project page.
+Then the app removes the worktree and the branch of each merged pull request, local and on origin.
+If a worktree has changes or commits that are not in the pull request, the app keeps it, so no work gets lost.
 **Sync** in the toolbar (⇧⌘R) starts a sync at once. ⌘R refreshes the selected project.
 
 ### Status
@@ -78,7 +80,8 @@ The app checks for conflicts with `git merge-tree`. It does not change your work
 - Clear the checkbox of a file to leave it out of the commit.
 - The reset button of a file removes its changes.
 - To ignore an untracked file, right-click it and select **Add to .gitignore**. The app adds the exact path to the `.gitignore` at the worktree root.
-- **Suggest Message** sends the diff of the files in the commit to `claude -p`. The answer goes into the commit message box. Change it if you want, then commit.
+- **Suggest Message** sends the diff of the files in the commit to `claude -p`, with no tools. The answer goes into the commit message box. Change it if you want, then commit.
+  If the message box has text, **Suggest Message** is off.
 - **Undo All** removes all changes of the worktree. **Redo** brings back the last removed changes.
   Undo and reset save the changes with `git stash`, so Redo can always restore them.
 - **Push** runs `git push -u origin HEAD`.
@@ -91,7 +94,7 @@ The app checks for conflicts with `git merge-tree`. It does not change your work
 - If the branch has no pull request, **Create Pull Request** pushes and runs `gh pr create --fill`.
   If the branch has a description, the description is the title of the pull request.
 - Under the title, the pane shows the state of the pull request: draft, review, conflicts with main, and the checks.
-  Open the check summary to see each check, for example a build. Select a check to open its page in your browser.
+  Open the check summary to see each check, for example a build. If a check failed, the list is open. Select a check to open its page in your browser.
 - The pane shows the pull request page from GitHub. Log in to GitHub in the pane one time. The login stays.
 - The safari button opens the page in your browser.
 - Type in the comment box and select **Comment** to add a comment with `gh pr comment`.
@@ -99,7 +102,7 @@ The app checks for conflicts with `git merge-tree`. It does not change your work
   The review comments show below their lines, and the file list shows how many comments each file has.
   A comment that is not on a line of the diff, for example an outdated comment, shows at the top of the diff.
   To comment on a line, select the comment button next to it. The app adds the comment to the pull request with `gh api`.
-- **Merge** merges with a merge commit, a squash or a rebase, with `gh pr merge`. Then the app removes the worktree and its local branch.
+- **Merge** merges with a merge commit, a squash or a rebase, with `gh pr merge`. Then the app syncs, and removes the worktree and the branch, as a sync does.
 - If you merge on GitHub, select **Remove Worktree** in the pane to remove them.
 - The app keeps the worktree and the branch if the worktree has changes, or if the branch has commits that are not in the pull request.
 

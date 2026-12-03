@@ -49,8 +49,8 @@ struct FilesPane: View {
                             suggesting = false
                         }
                     } label: { Label("Suggest Message", systemImage: "sparkles") }
-                    .help("Ask the claude CLI for a commit message. You can change it before you commit.")
-                    .disabled(included == 0 || suggesting)
+                    .help("Ask the claude CLI for a commit message. You can change it before you commit. To use it, clear the message box.")
+                    .disabled(included == 0 || suggesting || !message.isEmpty)
                     if suggesting { ProgressView().controlSize(.small) }
                     Spacer()
                     Button("Commit \(included) of \(model.files.count) files") {

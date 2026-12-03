@@ -57,10 +57,11 @@ extension AppModel {
         return ok
     }
 
-    /// Merges the pull request, then removes the worktree and its branch.
+    /// Merges the pull request, then syncs, so the worktree and its branch go, local and on origin.
     func merge(_ wt: String, method: MergeMethod) async {
-        guard await perform("Merge pull request", on: wt, { try await Git.merge(wt, method: method); return method.rawValue }) else { return }
-        await removeMerged(wt)
+        guard let (p, _) = worktree(wt),
+              await perform("Merge pull request", on: wt, { try await Git.merge(wt, method: method); return method.rawValue }) else { return }
+        await sync(p.path)
     }
 
     /// Removes the worktree and its local branch after the pull request is merged.

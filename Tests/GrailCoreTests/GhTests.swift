@@ -147,7 +147,7 @@ import Testing
 @Test func claudeSuggestsCommitMessageForIncludedFiles() async throws {
     let f = try await Fixture()
     let claude = f.root + "/claude"
-    try f.write(f.root, "claude", "#!/bin/sh\ncat > \(f.root)/claude.in\necho '  Add the new file  '\n")
+    try f.write(f.root, "claude", "#!/bin/sh\necho \"$@\" > \(f.root)/claude.args\ncat > \(f.root)/claude.in\necho '  Add the new file  '\n")
     try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: claude)
     try f.write(f.repo, "a.txt", "two\n")
     try f.write(f.repo, "n.txt", "new\n")
@@ -157,4 +157,30 @@ import Testing
     }
     let input = f.read(f.root, "claude.in") ?? ""
     #expect(input.contains("+new") && !input.contains("+two"))
+    #expect(f.read(f.root, "claude.args")?.contains("--tools  --no-session-persistence") == true)
+}
+
+@Test func syncRemovesMergedWorktreesButKeepsUnfinishedWork() async throws {
+    let f = try await Fixture()
+    var heads: [String] = [], paths: [String: String] = [:]
+    for name in ["done", "more", "dirty"] {
+        let wt = try await f.feature(name)
+        try await f.commit(wt, name + ".txt", "x\n")
+        try await Git.push(wt)
+        paths[name] = wt
+        let head = try await Shell.run("git", ["rev-parse", "HEAD"], in: wt).trimmingCharacters(in: .whitespacesAndNewlines)
+        heads.append(#"{"headRefName":"\#(name)","headRefOid":"\#(head)"}"#)
+    }
+    try await f.commit(paths["more"]!, "late.txt", "not in the pull request\n")
+    try f.write(paths["dirty"]!, "new.txt", "not committed\n")
+    try f.write(f.root, "merged.json", "[" + heads.joined(separator: ",") + "]")
+    let gh = f.root + "/gh"
+    try f.write(f.root, "gh", "#!/bin/sh\ncat \(f.root)/merged.json\n")
+    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: gh)
+    let removed = try await Git.$ghTool.withValue(gh) { try await Git.removeMerged(repo: f.repo, main: "main") }
+    #expect(removed.map(\.name) == ["done"])
+    #expect(try await Git.worktrees(repo: f.repo).compactMap(\.branch).sorted() == ["dirty", "main", "more"])
+    let branches = try await Shell.run("git", ["branch", "-a", "--format=%(refname:short)"], in: f.repo)
+    #expect(!branches.contains("done") && branches.contains("origin/more"))
+    #expect(try await Shell.run("git", ["ls-remote", "--heads", "origin", "done"], in: f.repo).isEmpty)
 }

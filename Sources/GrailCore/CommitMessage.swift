@@ -22,7 +22,9 @@ extension Git {
             diff += try await self.diff(wt, file: file)
         }
         guard !diff.isEmpty else { throw ShellError(command: "suggest", code: 1, output: "No files to commit") }
-        return try await Shell.run(claudeTool, ["-p", commitPrompt], in: wt, input: String(diff.prefix(maxDiff)))
+        // No tools: claude only writes text and does not read or change the worktree.
+        return try await Shell.run(claudeTool, ["-p", commitPrompt, "--tools", "", "--no-session-persistence"],
+                                   in: wt, input: String(diff.prefix(maxDiff)))
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
