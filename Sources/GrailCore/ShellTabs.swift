@@ -46,8 +46,11 @@ public struct ShellTabs: Sendable {
         }
     }
 
-    /// The shells in the text of `/etc/shells`: one path on each line, and `#` starts a comment.
+    /// The shells in the text of `/etc/shells`: one path on each line, and `#` starts a comment. Fish comes first.
     public static func installed(_ text: String) -> [String] {
-        text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { $0.hasPrefix("/") }
+        let shells = text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { $0.hasPrefix("/") }
+        return shells.filter(isFish) + shells.filter { !isFish($0) }
     }
+
+    public static func isFish(_ path: String) -> Bool { URL(fileURLWithPath: path).lastPathComponent == "fish" }
 }

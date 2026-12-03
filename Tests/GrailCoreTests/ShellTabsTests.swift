@@ -21,7 +21,7 @@ import Testing
     #expect(tabs.tabs(in: "/a").isEmpty && tabs.selected(in: "/a") == nil && tabs.all == [other])
 }
 
-@Test func listsTheInstalledShellsWithoutComments() {
-    let text = "# List of acceptable shells\n\n/bin/zsh\n  /opt/homebrew/bin/fish \n"
-    #expect(ShellTabs.installed(text) == ["/bin/zsh", "/opt/homebrew/bin/fish"])
+@Test func listsTheInstalledShellsWithoutCommentsAndFishFirst() {
+    let text = "# List of acceptable shells\n\n/bin/zsh\n  /opt/homebrew/bin/fish \n/bin/bash\n"
+    #expect(ShellTabs.installed(text) == ["/opt/homebrew/bin/fish", "/bin/zsh", "/bin/bash"])
 }

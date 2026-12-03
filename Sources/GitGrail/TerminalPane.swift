@@ -20,7 +20,12 @@ enum TerminalPlacement: String, CaseIterable {
     var tabSelected = false  // in the tab placement: true when the terminal tab shows
     private var folder = ""  // the folder whose shells show
     private var states: [ShellTabs.Tab.ID: TerminalViewState] = [:]
-    let installed = ShellTabs.installed((try? String(contentsOfFile: "/etc/shells", encoding: .utf8)) ?? "")
+    let installed = Terminals.installed
+    // `/etc/shells` can still list a shell that was uninstalled.
+    static let installed = ShellTabs.installed((try? String(contentsOfFile: "/etc/shells", encoding: .utf8)) ?? "")
+        .filter { FileManager.default.isExecutableFile(atPath: $0) }
+    /// The default shell until you pick one: fish if it is installed, else the login shell (empty).
+    static let fallbackShell = installed.first(where: ShellTabs.isFish) ?? ""
 
     func state(_ tab: ShellTabs.Tab) -> TerminalViewState? { states[tab.id] }
 
@@ -28,7 +33,7 @@ enum TerminalPlacement: String, CaseIterable {
     func show(_ folder: String) {
         self.folder = folder
         if tabs.selected(in: folder) == nil {
-            let shell = UserDefaults.standard.string(forKey: "defaultShell") ?? ""
+            let shell = UserDefaults.standard.string(forKey: "defaultShell") ?? Self.fallbackShell
             add(shell.isEmpty ? nil : shell, in: folder)
         }
         refresh()
@@ -158,7 +163,7 @@ struct TerminalPane: View {
 /// A button for each shell of the folder, and + to start another shell.
 private struct ShellBar: View {
     @Environment(Terminals.self) private var terminals
-    @AppStorage("defaultShell") private var defaultShell = ""  // empty for the login shell
+    @AppStorage("defaultShell") private var defaultShell = Terminals.fallbackShell  // empty for the login shell
     let folder: String
 
     var body: some View {

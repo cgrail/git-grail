@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- If fish is installed, it is the default shell and comes first in the shell menu. A shell that you pick as default stays the default.
 - The terminal keeps its height when you select another project or worktree. Drag the line above the terminal to change its height. The app keeps the height for the next start.
 - **Terminal** in the toolbar shows or hides the terminal.
 - The app has an icon: a gold grail with a git branch.
