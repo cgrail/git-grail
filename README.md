@@ -84,6 +84,8 @@ Run the tests and see the coverage of each core file:
 - One worktree always has the main branch. If no worktree has it, the app creates it: `git-grail-main` in the project folder of a clone, or `<repo>.worktrees/<repo>-main` for an added repo.
 - **New Worktree** creates a feature branch from `origin/main` in the worktrees folder.
   Type a short description, for example `Fix the login timeout`. The app makes the branch name `feature/fix-the-login-timeout` from it. You can change the name.
+- To remove a feature worktree, right-click it in the sidebar and select **Remove Worktree…**. The toolbar of the worktree page has the same button.
+  The branch stays. If the worktree has changes, git refuses to remove it.
 
 ### Toolbar
 
