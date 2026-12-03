@@ -140,9 +140,13 @@ extension AppModel {
         }
     }
 
-    func removeWorktree(_ wt: String) async {
+    /// With `force`, the changes of the worktree get lost.
+    func removeWorktree(_ wt: String, force: Bool = false) async {
         guard let (p, _) = worktree(wt) else { return }
-        let removed = await perform("Remove worktree", on: wt) { try await Git.removeWorktree(repo: p.path, path: wt); return wt }
+        let removed = await perform("Remove worktree", on: wt) {
+            try await Git.removeWorktree(repo: p.path, path: wt, force: force)
+            return wt
+        }
         // The sidebar can remove a worktree that is not selected. Then the selection stays.
         if removed && selection == .worktree(wt) { selection = .project(p.path) }
     }

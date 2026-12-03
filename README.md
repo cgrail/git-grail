@@ -86,7 +86,7 @@ Run the tests and see the coverage of each core file:
   To start one, move the pointer on the project in the sidebar and select the button next to its name. You can also right-click the project and select **New Worktree…**.
   Type a short description, for example `Fix the login timeout`. The app makes the branch name `feature/fix-the-login-timeout` from it. You can change the name.
 - To remove a feature worktree, right-click it in the sidebar and select **Remove Worktree…**.
-  The branch stays. If the worktree has changes, git refuses to remove it.
+  The branch stays. If the worktree has changes or conflicts, the button is **Remove Worktree and Changes**. Then the changes get lost.
 
 ### Toolbar
 
