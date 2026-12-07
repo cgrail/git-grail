@@ -35,8 +35,13 @@ struct HistoryPane: View {
                         if graph { GraphCell(row: rows[i]) }
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(spacing: 4) {
-                                ForEach(graph ? c.refs : [], id: \.self) { ref in
-                                    Text(ref).font(.caption2).padding(.horizontal, 4).background(.quaternary, in: Capsule())
+                                // A label stays on one line and comes before the subject. If space is short, it truncates in the middle.
+                                ForEach(graph ? RefLabel.labels(c.refs) : [], id: \.self) { ref in
+                                    Text(ref.name).font(.caption2).fontWeight(ref.isHead ? .bold : nil)
+                                        .lineLimit(1).truncationMode(.middle)
+                                        .padding(.horizontal, 4).background(.quaternary, in: Capsule())
+                                        .layoutPriority(1)
+                                        .help(ref.isHead ? "HEAD -> \(ref.name)" : ref.name)
                                 }
                                 Text(c.subject).lineLimit(1)
                             }

@@ -37,3 +37,19 @@ extension Parse {
         }
     }
 }
+
+/// One branch or tag at a commit, as the history shows it.
+public struct RefLabel: Hashable, Sendable {
+    public let name: String
+    public let isHead: Bool  // the branch of HEAD, or HEAD itself when it is detached
+
+    /// Makes the labels for the refs of `git log --format=%D`. The branch of HEAD has no "HEAD -> ".
+    /// The default branch of a remote, for example "origin/HEAD", gets no label, because it repeats another branch.
+    public static func labels(_ refs: [String]) -> [RefLabel] {
+        refs.compactMap { ref in
+            if ref.hasPrefix("HEAD -> ") { return RefLabel(name: String(ref.dropFirst(8)), isHead: true) }
+            if ref == "HEAD" { return RefLabel(name: ref, isHead: true) }
+            return ref.hasSuffix("/HEAD") ? nil : RefLabel(name: ref, isHead: false)
+        }
+    }
+}
