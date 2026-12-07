@@ -18,7 +18,7 @@ struct ProjectView: View {
                         Label("The main worktree has changes or commits that are not on origin. Sync does not reset it.",
                               systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
                         Spacer()
-                        Button("Move to New Worktree…") { newWorktreeFor = path }
+                        if p.offersNewWorktree { Button("Move to New Worktree…") { newWorktreeFor = path } }
                     }
                 }
                 ForEach(p.worktrees) { wt in

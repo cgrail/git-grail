@@ -40,16 +40,17 @@ struct PushIcon: View {
 }
 
 /// The project row. As in VS Code, its action shows next to the name while the pointer is on the row.
+/// Without `newWorktree`, the row has no action.
 struct ProjectRow: View {
     let project: Project
-    let newWorktree: () -> Void
+    let newWorktree: (() -> Void)?
     @State private var hovering = false
 
     var body: some View {
         HStack {
             Label { Text(project.name).fontWeight(.semibold) } icon: { StatusIcon(state: project.state) }
             Spacer()
-            if hovering {
+            if hovering, let newWorktree {
                 Button(action: newWorktree) { Image(systemName: "plus.rectangle.on.folder") }
                     .buttonStyle(.borderless)
                     .help("New Worktree")
@@ -74,10 +75,10 @@ struct SidebarView: View {
                 DisclosureGroup(isExpanded: expanded(p.path)) {
                     ForEach(p.worktrees) { wt in row(p, wt).tag(Selection.worktree(wt.path)) }
                 } label: {
-                    ProjectRow(project: p) { newWorktreeFor = p.path }
+                    ProjectRow(project: p, newWorktree: p.offersNewWorktree ? { newWorktreeFor = p.path } : nil)
                         .tag(Selection.project(p.path))
                         .contextMenu {
-                            Button("New Worktree…") { newWorktreeFor = p.path }
+                            if p.offersNewWorktree { Button("New Worktree…") { newWorktreeFor = p.path } }
                             Button("Show in Finder") { model.showInFinder(p.path) }
                             Divider()
                             Button("Remove from List") { model.removeProject(p.path) }
