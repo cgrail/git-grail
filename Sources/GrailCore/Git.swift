@@ -124,14 +124,15 @@ public enum Git {
         try await git(["fetch", "--prune", "origin"], repo)
     }
 
-    /// Clones `owner/name` from the GitHub server `host` with gh into `<parent>/<name>` and returns the hub path.
+    /// Clones `owner/name` from the GitHub server `host` with gh into `<parent>/<name>` and returns the repo path.
+    /// With `sparse`, the repo is the hub of the worktree layout. Without it, the repo is a normal clone with its files.
     /// If `parent` does not exist, it creates it.
-    public static func clone(_ nameWithOwner: String, host: String = "github.com", into parent: String) async throws -> String {
+    public static func clone(_ nameWithOwner: String, host: String = "github.com", into parent: String, sparse: Bool = true) async throws -> String {
         try FileManager.default.createDirectory(atPath: parent, withIntermediateDirectories: true)
         let name = nameWithOwner.split(separator: "/").last.map(String.init) ?? nameWithOwner
-        let path = [parent, name, hub].joined(separator: "/")
-        try await Shell.run("gh", ["repo", "clone", host + "/" + nameWithOwner, path, "--", "--no-checkout"], in: parent)
-        try await makeHub(path)
+        let path = ([parent, name] + (sparse ? [hub] : [])).joined(separator: "/")
+        try await Shell.run(ghTool, ["repo", "clone", host + "/" + nameWithOwner, path] + (sparse ? ["--", "--no-checkout"] : []), in: parent)
+        if sparse { try await makeHub(path) }
         return path
     }
 

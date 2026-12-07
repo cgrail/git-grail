@@ -26,6 +26,17 @@ import Testing
     #expect(clone?.output.contains(host) == true)  // gh ran in the new folder
 }
 
+@Test func normalCloneHasTheFilesWithoutHub() async throws {
+    let f = try await Fixture()
+    let gh = f.root + "/gh"
+    try f.write(f.root, "gh", "#!/bin/sh\n[ $# = 4 ] || exit 1\ngit clone -q \(f.root)/origin.git \"$4\"\n")
+    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: gh)
+    let path = try await Git.$ghTool.withValue(gh) { try await Git.clone("a/b", into: f.root + "/out", sparse: false) }
+    #expect(path == f.root + "/out/b")
+    #expect(f.read(path, "a.txt") == "one\n")
+    #expect(try await Git.worktrees(repo: path).map(\.branch) == ["main"])
+}
+
 @Test func listsServersThatGhHasLoginFor() async throws {
     let f = try await Fixture()
     let gh = f.root + "/gh"

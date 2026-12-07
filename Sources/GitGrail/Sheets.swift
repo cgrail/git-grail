@@ -66,6 +66,7 @@ struct CloneSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @AppStorage("githubHost") private var host = "github.com"
+    @AppStorage("cloneSparse") private var sparse = true
     @State private var repo = ""
     @State private var parent = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents/git-grail").path
     @State private var servers: [String] = []
@@ -115,20 +116,27 @@ struct CloneSheet: View {
                     if panel.runModal() == .OK, let url = panel.url { parent = url.path }
                 }
             }
-            Text("The server list shows the servers that gh has a login for. To add a server, log in with `gh auth login --hostname <server>`. The clone goes to <folder>/<name>. It has the folders sparse-checkout for the repo, <name>-main and worktrees.")
+            Picker("Layout", selection: $sparse) {
+                Text("Worktrees").tag(true)
+                Text("Normal").tag(false)
+            }
+            .pickerStyle(.segmented)
+            Text("The server list shows the servers that gh has a login for. To add a server, log in with `gh auth login --hostname <server>`. The clone goes to <folder>/<name>. " + (sparse
+                ? "It has the folders sparse-checkout for the repo, <name>-main and worktrees."
+                : "It is a normal clone with the files of the main branch. The feature worktrees go to <name>.worktrees."))
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding()
-        .frame(width: 520, height: 540)
+        .frame(width: 520, height: 580)
         .task { await loadRepos() }
         .task { await loadServers() }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Clone") {
-                    let (r, h, p) = (repo.trimmingCharacters(in: .whitespaces), serverHost, parent)
+                    let (r, h, p, s) = (repo.trimmingCharacters(in: .whitespaces), serverHost, parent, sparse)
                     dismiss()
-                    Task { await model.clone(r, host: h, into: p) }
+                    Task { await model.clone(r, host: h, into: p, sparse: s) }
                 }
                 .disabled(repo.isEmpty || parent.isEmpty || serverHost.isEmpty)
             }
