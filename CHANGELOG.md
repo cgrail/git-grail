@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A normal clone and an added repo no longer have **New Worktree** or **Move to New Worktree…**. To work on another branch, switch the branch in the clone. Only the **Worktrees (Advanced)** layout makes feature worktrees.
 - While a sync or an action runs, the arrow of **Sync** turns. Before, a separate spinner showed in the button and the button did nothing.
 - In the History graph, each branch label stays on one line and no longer covers the next row. The branch of HEAD shows in bold, without "HEAD ->". The graph no longer shows "origin/HEAD".
 - If a worktree has no changes, the page shows next steps in place of the diff: **Open in VS Code**, **Show in Finder** and **View on GitHub**.

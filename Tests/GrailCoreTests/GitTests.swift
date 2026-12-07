@@ -110,6 +110,11 @@ struct Fixture {
     #expect(Git.projectName(repo: hub) == "proj" && Git.projectName(repo: f.repo) == "repo")
 }
 
+@Test func onlyTheHubHasTheWorktreeLayout() {
+    #expect(Git.isHub("/docs/proj/sparse-checkout"))
+    #expect(!Git.isHub("/docs/proj"))
+}
+
 @Test func statusShowsAheadAndBehind() async throws {
     let f = try await Fixture()
     let wt = try await f.feature()

@@ -14,6 +14,8 @@ struct Project: Identifiable {
     var name: String { Git.projectName(repo: path) }
     var base: String { "origin/\(main)" }
     var mainWorktree: Worktree? { worktrees.first { $0.branch == main } }
+    /// Only the Worktrees layout offers New Worktree. A normal clone has the files in its own folder, so a worktree only adds a folder.
+    var offersNewWorktree: Bool { Git.isHub(path) }
     /// The status comes from each refresh, so the warning shows at once and not only after the next sync.
     var mainHasChanges: Bool { mainWorktree.flatMap { status[$0.path] }?.hasLocalWork ?? false }
 

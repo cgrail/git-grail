@@ -71,7 +71,7 @@ Run the tests and see the coverage of each core file:
   To show or hide these files, select **View → Show Changed Files**.
   The cloud icon shows if the branch is pushed. An orange cloud with an arrow means that origin does not have all commits. A crossed-out cloud means that origin does not have the branch.
 - The clone goes to `~/Documents/git-grail` if you do not select another folder. The app creates the folder if it does not exist.
-- **Layout** in the clone sheet selects the type of clone. **Normal** makes a normal clone in `<folder>/<name>` with the files of the main branch. Its feature worktrees go to `<name>.worktrees`, as for an added repo. **Normal** is the default.
+- **Layout** in the clone sheet selects the type of clone. **Normal** makes a normal clone in `<folder>/<name>` with the files of the main branch. It has no **New Worktree**. To work on another branch, switch the branch in the clone, for example with `git switch -c <branch>`. **Normal** is the default.
 - A clone with the **Worktrees (Advanced)** layout gets its own project folder, for example `~/Documents/git-grail/git-grail`:
 
   | Folder | Content |
@@ -81,9 +81,9 @@ Run the tests and see the coverage of each core file:
   | `git-grail/worktrees/git-grail-<branch>` | The feature worktrees |
 
 - A worktree folder starts with the repo name, so an editor window shows the repo. The sidebar shows only the branch.
-- An added repo keeps its folder. Its worktrees go next to it in `<repo>.worktrees`.
+- An added repo keeps its folder. As a normal clone, it has no **New Worktree**. The sidebar still shows the worktrees that it has.
 - One worktree always has the main branch. If no worktree has it, the app creates it: `git-grail-main` in the project folder of a clone, or `<repo>.worktrees/<repo>-main` for an added repo.
-- **New Worktree** creates a feature branch from `origin/main` in the worktrees folder.
+- **New Worktree** creates a feature branch from `origin/main` in the worktrees folder. Only a clone with the **Worktrees (Advanced)** layout has it.
   To start one, move the pointer on the project in the sidebar and select the button next to its name. You can also right-click the project and select **New Worktree…**.
   Type a short description, for example `Fix the login timeout`. The app makes the branch name `feature/fix-the-login-timeout` from it. You can change the name.
 - To remove a feature worktree, right-click it in the sidebar and select **Remove Worktree…**.
@@ -129,7 +129,7 @@ Every 90 seconds the app runs `git fetch --prune origin` for each project.
 Then it runs `git reset --hard origin/main` in the main worktree.
 If the main worktree has changes or commits that are not on origin, the app does not reset it. A warning shows in the sidebar, on the project page and on the page of the main worktree.
 So you can work in the main worktree.
-To move this work to a feature branch, select **Move to New Worktree…** next to the warning.
+In a clone with the **Worktrees (Advanced)** layout, you can move this work to a feature branch. Select **Move to New Worktree…** next to the warning.
 The new branch starts at the main worktree and gets its changes and commits. Then the main worktree goes back to `origin/main`.
 **New Worktree** shows the same option as **Take the changes of the main worktree**.
 Then the app removes the worktree and the branch of each merged pull request, local and on origin.

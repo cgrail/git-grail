@@ -123,7 +123,7 @@ struct CloneSheet: View {
             .pickerStyle(.segmented)
             Text("The server list shows the servers that gh has a login for. To add a server, log in with `gh auth login --hostname <server>`. The clone goes to <folder>/<name>. " + (sparse
                 ? "It has the folders sparse-checkout for the repo, <name>-main and worktrees."
-                : "It is a normal clone with the files of the main branch. The feature worktrees go to <name>.worktrees."))
+                : "It is a normal clone with the files of the main branch. It has no New Worktree: switch the branch in the clone."))
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding()

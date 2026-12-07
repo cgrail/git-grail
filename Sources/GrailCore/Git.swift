@@ -39,8 +39,8 @@ public enum Git {
     /// and `<project>/worktrees/<project>-<branch>` are the feature worktrees.
     static let hub = "sparse-checkout"
 
-    /// True when `repo` is the hub of a clone. An added repo keeps the old layout with `<repo>.worktrees` next to it.
-    static func isHub(_ repo: String) -> Bool { URL(fileURLWithPath: repo).lastPathComponent == hub }
+    /// True when `repo` is the hub of a clone. A normal clone or an added repo has `<repo>.worktrees` next to it.
+    public static func isHub(_ repo: String) -> Bool { URL(fileURLWithPath: repo).lastPathComponent == hub }
 
     /// The name of a project: the project folder for a clone, else the repo folder.
     public static func projectName(repo: String) -> String {
