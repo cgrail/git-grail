@@ -71,8 +71,8 @@ Run the tests and see the coverage of each core file:
   To show or hide these files, select **View → Show Changed Files**.
   The cloud icon shows if the branch is pushed. An orange cloud with an arrow means that origin does not have all commits. A crossed-out cloud means that origin does not have the branch.
 - The clone goes to `~/Documents/git-grail` if you do not select another folder. The app creates the folder if it does not exist.
-- **Layout** in the clone sheet selects the type of clone. **Normal** makes a normal clone in `<folder>/<name>` with the files of the main branch. Its feature worktrees go to `<name>.worktrees`, as for an added repo. **Worktrees** is the default.
-- A clone with the **Worktrees** layout gets its own project folder, for example `~/Documents/git-grail/git-grail`:
+- **Layout** in the clone sheet selects the type of clone. **Normal** makes a normal clone in `<folder>/<name>` with the files of the main branch. Its feature worktrees go to `<name>.worktrees`, as for an added repo. **Normal** is the default.
+- A clone with the **Worktrees (Advanced)** layout gets its own project folder, for example `~/Documents/git-grail/git-grail`:
 
   | Folder | Content |
   |--------|---------|

@@ -66,7 +66,7 @@ struct CloneSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @AppStorage("githubHost") private var host = "github.com"
-    @AppStorage("cloneSparse") private var sparse = true
+    @AppStorage("cloneSparse") private var sparse = false
     @State private var repo = ""
     @State private var parent = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents/git-grail").path
     @State private var servers: [String] = []
@@ -117,8 +117,8 @@ struct CloneSheet: View {
                 }
             }
             Picker("Layout", selection: $sparse) {
-                Text("Worktrees").tag(true)
                 Text("Normal").tag(false)
+                Text("Worktrees (Advanced)").tag(true)
             }
             .pickerStyle(.segmented)
             Text("The server list shows the servers that gh has a login for. To add a server, log in with `gh auth login --hostname <server>`. The clone goes to <folder>/<name>. " + (sparse
