@@ -66,6 +66,17 @@ extension View {
     func toolbarLabels() -> some View { modifier(ToolbarLabels()) }
 }
 
+extension View {
+    /// Turns the symbol while `active`. macOS 14 has no turn effect, so there the symbol pulses.
+    @ViewBuilder func turning(_ active: Bool) -> some View {
+        if #available(macOS 15, *) {
+            symbolEffect(.rotate, isActive: active)
+        } else {
+            symbolEffect(.pulse, isActive: active)
+        }
+    }
+}
+
 struct ToolbarLabels: ViewModifier {
     @AppStorage("showToolbarLabels") private var show = true
 
@@ -106,9 +117,12 @@ struct ContentView: View {
                 // In the sidebar column, so the buttons show above the sidebar, next to its toggle.
                 .toolbar {
                     ToolbarItemGroup {
-                        if model.busy || model.syncing { ProgressView().controlSize(.small) }
-                        Button { Task { await model.syncAll() } } label: { Label("Sync", systemImage: "arrow.clockwise") }
-                            .help(model.lastSync.map { "Last sync: \($0.formatted(date: .omitted, time: .standard))" } ?? "Sync")
+                        // The arrow turns while the app works. A spinner next to it shared the button's glass and looked broken.
+                        Button { Task { await model.syncAll() } } label: {
+                            Label("Sync", systemImage: "arrow.clockwise").turning(model.busy || model.syncing)
+                        }
+                        .disabled(model.busy || model.syncing)
+                        .help(model.lastSync.map { "Last sync: \($0.formatted(date: .omitted, time: .standard))" } ?? "Sync")
                         Menu {
                             Button("Add Existing Repo…") { addProjectPanel(model) }
                             Button("Clone from GitHub…") { showClone = true }
