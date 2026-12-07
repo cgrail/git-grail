@@ -55,9 +55,9 @@ final class AppModel {
     var reviewComments: [String: [ReviewComment]] = [:]  // worktree path -> the review comments of its pull request
     var selectedPullRequestFile: String?
     var history: [Commit] = []  // the commits of the selected worktree
-    var selectedCommit: String?
-    var commitFiles: [FileDiff] = []  // the changed files of the selected commit
-    var selectedCommitFile: String?
+    var openCommits: Set<String> = []  // the commits in the history that show their files
+    var commitFiles: [String: [FileDiff]] = [:]  // commit -> its changed files
+    var selectedCommitFile: CommitFile?  // when set, the diff shows this file in place of a changed file
     var localBranches: [String] = []  // the branches that the graph can show
     var hiddenBranches: [String: Set<String>] = [:]  // project path -> the branches that the graph does not show
     var busy = false
@@ -180,7 +180,7 @@ final class AppModel {
         let list = (try? await Git.changes(wt)) ?? []
         guard selectedWorktree == wt else { return }
         files = list
-        if !list.contains(where: { $0.path == selectedFile }) { selectedFile = list.first?.path }
+        if selectedCommitFile == nil && !list.contains(where: { $0.path == selectedFile }) { selectedFile = list.first?.path }
         await loadDiff(wt)
     }
 

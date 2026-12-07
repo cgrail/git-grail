@@ -1,9 +1,9 @@
 import GrailCore
 import SwiftUI
 
-/// What the file list of a worktree shows.
+/// What the file list of a worktree shows. The history shows below the changes.
 enum FilesMode {
-    case changes, history, pullRequest
+    case changes, pullRequest
 }
 
 /// One worktree: its state against main, its commits ahead, the changed files and their diff.
@@ -41,26 +41,33 @@ struct WorktreeView: View {
                     VStack(spacing: 0) {
                         Picker("Files", selection: $mode) {
                             Text("Changes").tag(FilesMode.changes)
-                            Text("History").tag(FilesMode.history)
                             if pr != nil { Text("Pull Request").tag(FilesMode.pullRequest) }
                         }
                         .pickerStyle(.segmented).labelsHidden().fixedSize().padding(6)
-                        // Leading, so the tabs stay put when History widens the pane.
+                        // Leading, so the tabs stay put when you make the pane wider.
                         .frame(maxWidth: .infinity, alignment: .leading)
                         switch shown {
-                        case .changes: FilesPane(wt: wt)
-                        case .history: HistoryPane(wt: wt, heads: p.worktrees.map(\.head))
+                        case .changes:
+                            SplitBelow(key: "historyHeight", height: 260, minPage: 150) {
+                                FilesPane(wt: wt)
+                            } pane: {
+                                HistoryPane(wt: wt, heads: p.worktrees.map(\.head))
+                            }
                         case .pullRequest: if let pr { PullRequestFiles(wt: wt, pr: pr) }
                         }
                     }
-                    // The history shows the commits and their files side by side, so it needs more room.
-                    .frame(minWidth: shown == .history ? 440 : 240, idealWidth: shown == .history ? 620 : 320,
-                           maxWidth: shown == .history ? 1000 : 500)
+                    // The graph and the branch labels of the history need some room.
+                    .frame(minWidth: 240, idealWidth: 360, maxWidth: 800)
                     Group {
                         switch shown {
-                        case .changes: if model.files.isEmpty { NoChangesView(wt: wt) } else { DiffView(text: model.diff) }
-                        case .history:
-                            DiffView(text: model.commitFiles.first { $0.path == model.selectedCommitFile }?.diff ?? "")
+                        case .changes:
+                            if let f = model.selectedCommitFile {
+                                DiffView(text: model.commitFiles[f.commit]?.first { $0.path == f.path }?.diff ?? "")
+                            } else if model.files.isEmpty {
+                                NoChangesView(wt: wt)
+                            } else {
+                                DiffView(text: model.diff)
+                            }
                         case .pullRequest:
                             let path = model.selectedPullRequestFile ?? ""
                             DiffView(text: model.pullRequestFiles[wt]?.first(where: { $0.path == path })?.diff ?? "",
@@ -84,7 +91,10 @@ struct WorktreeView: View {
                 }
                 .toolbarLabels()
             }
-            .task { await model.loadFiles(wt) }
+            .task {
+                model.selectedCommitFile = nil  // a new page shows the changes of its worktree first
+                await model.loadFiles(wt)
+            }
             .onChange(of: hideWhitespace) { Task { await model.loadDiff(wt); await model.loadCommitFiles(wt) } }
         } else {
             ContentUnavailableView("Worktree not found", systemImage: "questionmark.folder")
