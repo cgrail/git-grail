@@ -58,7 +58,7 @@ struct WorktreeView: View {
                            maxWidth: shown == .history ? 1000 : 500)
                     Group {
                         switch shown {
-                        case .changes: DiffView(text: model.diff)
+                        case .changes: if model.files.isEmpty { NoChangesView(wt: wt) } else { DiffView(text: model.diff) }
                         case .history:
                             DiffView(text: model.commitFiles.first { $0.path == model.selectedCommitFile }?.diff ?? "")
                         case .pullRequest:

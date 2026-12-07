@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- If a worktree has no changes, the page shows next steps in place of the diff: **Open in VS Code**, **Show in Finder** and **View on GitHub**.
 - The clone sheet has **Layout**. **Normal** makes a normal clone with the files, and is the default. **Worktrees (Advanced)** makes the sparse checkout with a main worktree, as before. The sheet keeps your last choice.
 - You can remove a worktree that has changes or conflicts. The dialog says so and has **Remove Worktree and Changes**. Before, git refused and the worktree stayed.
 - **Open in VS Code** in the toolbar shows the blue Visual Studio Code icon, as the brand guidelines of Visual Studio Code ask.

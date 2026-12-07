@@ -12,6 +12,11 @@ extension Git {
 
     static let pullRequestFields = "number,title,state,url,updatedAt,headRefOid,isDraft,reviewDecision,mergeable,statusCheckRollup"
 
+    /// Opens the repository page of the worktree in the browser.
+    public static func browse(_ wt: String) async throws {
+        try await gh(["browse"], wt)
+    }
+
     /// The pull request of the worktree's branch, or nil if the branch has none.
     public static func pullRequest(_ wt: String) async throws -> PullRequest? {
         do {

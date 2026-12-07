@@ -72,6 +72,48 @@ struct FilesPane: View {
     }
 }
 
+/// The next steps in place of the diff, when the worktree has no changes.
+struct NoChangesView: View {
+    @Environment(AppModel.self) private var model
+    let wt: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("No local changes").font(.largeTitle)
+                Text("This worktree has no changes that are not committed. Here are some next steps.")
+                    .foregroundStyle(.secondary)
+            }
+            GroupBox {
+                row("Open the worktree in your editor") {
+                    Button { model.openInEditor(wt) } label: {
+                        Label { Text("Open in VS Code") } icon: { Image("VSCode").renderingMode(.original) }
+                    }
+                }
+                Divider()
+                row("Show the files of the worktree in Finder") { Button("Show in Finder") { model.showInFinder(wt) } }
+                Divider()
+                row("Open the repository page on GitHub in your browser") {
+                    Button("View on GitHub") { Task { await model.viewOnGitHub(wt) } }
+                }
+            }
+        }
+        .frame(maxWidth: 560)
+        .padding(.top, 40).padding(.horizontal)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(Color(nsColor: .textBackgroundColor))
+    }
+
+    private func row(_ text: String, @ViewBuilder button: () -> some View) -> some View {
+        HStack {
+            Text(text).fontWeight(.semibold)
+            Spacer()
+            button()
+        }
+        .padding(10)
+    }
+}
+
 /// The files of the pull request on GitHub. Select a file to see its diff, its review comments, and comment on its lines.
 struct PullRequestFiles: View {
     @Environment(AppModel.self) private var model

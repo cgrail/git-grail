@@ -218,3 +218,12 @@ import Testing
     #expect(!branches.contains("done") && branches.contains("origin/more"))
     #expect(try await Shell.run("git", ["ls-remote", "--heads", "origin", "done"], in: f.repo).isEmpty)
 }
+
+@Test func browseOpensTheRepositoryPage() async throws {
+    let f = try await Fixture()
+    let gh = f.root + "/gh"
+    try f.write(f.root, "gh", "#!/bin/sh\nprintf '%s|' \"$@\" > \(f.root)/gh.log\n")
+    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: gh)
+    try await Git.$ghTool.withValue(gh) { try await Git.browse(f.repo) }
+    #expect(f.read(f.root, "gh.log") == "browse|")
+}

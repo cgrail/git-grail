@@ -162,6 +162,16 @@ extension AppModel {
         record("Open in VS Code", target, ok: true)
     }
 
+    func viewOnGitHub(_ wt: String) async {
+        let target = worktree(wt).map { "\($0.0.name) / \($0.1.name)" } ?? wt
+        do {
+            try await Git.browse(wt)
+            record("View on GitHub", target, ok: true)
+        } catch {
+            fail("View on GitHub", target, error)
+        }
+    }
+
     func showInFinder(_ wt: String) {
         NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: wt)])
     }
