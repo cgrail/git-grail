@@ -62,17 +62,16 @@ struct WorktreeView: View {
                         switch shown {
                         case .changes:
                             if let f = model.selectedCommitFile {
-                                DiffView(text: model.commitFiles[f.commit]?.first { $0.path == f.path }?.diff ?? "")
+                                DiffView(files: model.commitFiles[f.commit] ?? [], selected: f.path)
                             } else if model.files.isEmpty {
                                 NoChangesView(wt: wt)
                             } else {
-                                DiffView(text: model.diff)
+                                DiffView(files: model.diffs, selected: model.selectedFile)
                             }
                         case .pullRequest:
-                            let path = model.selectedPullRequestFile ?? ""
-                            DiffView(text: model.pullRequestFiles[wt]?.first(where: { $0.path == path })?.diff ?? "",
-                                     reviewComments: model.reviewComments[wt]?.filter { $0.path == path } ?? []) {
-                                await model.commentLine(wt, path: path, $0, $1)
+                            DiffView(files: model.pullRequestFiles[wt] ?? [], selected: model.selectedPullRequestFile,
+                                     reviewComments: model.reviewComments[wt] ?? []) {
+                                await model.commentLine(wt, path: $0, $1, $2)
                             }
                         }
                     }
@@ -95,7 +94,7 @@ struct WorktreeView: View {
                 model.selectedCommitFile = nil  // a new page shows the changes of its worktree first
                 await model.loadFiles(wt)
             }
-            .onChange(of: hideWhitespace) { Task { await model.loadDiff(wt); await model.loadCommitFiles(wt) } }
+            .onChange(of: hideWhitespace) { Task { await model.loadDiffs(wt); await model.loadCommitFiles(wt) } }
         } else {
             ContentUnavailableView("Worktree not found", systemImage: "questionmark.folder")
         }

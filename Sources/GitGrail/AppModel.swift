@@ -47,8 +47,8 @@ final class AppModel {
     var selection: Selection?
     var log: [LogEntry]
     var files: [FileChange] = []
-    var selectedFile: String?
-    var diff = ""
+    var selectedFile: String?  // the diff scrolls to this file
+    var diffs: [FileDiff] = []  // the diff of each changed file, in the order of `files`
     var excluded: [String: Set<String>] = [:]  // worktree path -> files to leave out of the commit
     var pullRequests: [String: PullRequestInfo] = [:]  // worktree path -> its pull request
     var pullRequestFiles: [String: [FileDiff]] = [:]  // worktree path -> the files of its pull request
@@ -178,16 +178,16 @@ final class AppModel {
 
     func loadFiles(_ wt: String) async {
         let list = (try? await Git.changes(wt)) ?? []
+        let texts = await Git.diffs(wt, files: list, ignoreWhitespace: hideWhitespace)
         guard selectedWorktree == wt else { return }
-        files = list
+        (files, diffs) = (list, texts)  // together, so the diff and the file list show the same files
         if selectedCommitFile == nil && !list.contains(where: { $0.path == selectedFile }) { selectedFile = list.first?.path }
-        await loadDiff(wt)
     }
 
-    func loadDiff(_ wt: String) async {
-        guard let f = files.first(where: { $0.path == selectedFile }) else { diff = ""; return }
-        let text = (try? await Git.diff(wt, file: f, ignoreWhitespace: hideWhitespace)) ?? ""
-        if selectedWorktree == wt && selectedFile == f.path { diff = text }
+    /// Loads the diffs again, for example when Hide Whitespace Changes changes.
+    func loadDiffs(_ wt: String) async {
+        let texts = await Git.diffs(wt, files: files, ignoreWhitespace: hideWhitespace)
+        if selectedWorktree == wt { diffs = texts }
     }
 
     /// Loads the pull request of a feature worktree with gh. The main worktree has none.

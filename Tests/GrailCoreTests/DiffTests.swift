@@ -45,3 +45,12 @@ let sampleDiff = """
     let short = ScrollBar(page: 100, content: 80)  // the content fits, so nothing scrolls
     #expect(short.range == 0 && short.knob == 1 && short.value(of: 20) == 0 && short.offset(at: 1) == 0)
 }
+
+@Test func parsesTheDiffsOfManyFilesWithTheirCountsUpToALineLimit() {
+    let files = Parse.diffFiles([FileDiff(path: "a.txt", diff: sampleDiff), FileDiff(path: "b.txt", diff: "@@ -1 +1 @@\n-\t\t\tx\n+y")],
+                                maxLines: 14)
+    #expect(files.map(\.path) == ["a.txt", "b.txt"])
+    #expect(files.map(\.added) == [2, 1] && files.map(\.removed) == [2, 1])
+    #expect(files.map(\.lines.count) == [12, 2] && files.map(\.cut) == [false, true])
+    #expect(files.map(\.width) == [27, 14])  // "\ No newline at end of file", and "-x" with three tabs of 4
+}

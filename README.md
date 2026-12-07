@@ -149,9 +149,10 @@ The app checks for conflicts with `git merge-tree`. It does not change your work
 
 ### Files, diff and commit
 
-- The worktree page lists the changed files. Select a file to see its diff.
+- The worktree page lists the changed files. The diff shows all files one after the other, as on GitHub. Select a file to go to its diff.
+  Each file has a header with its path and the number of added and removed lines. The arrow in the header hides or shows the lines of the file.
   If the worktree has no changes, the page shows next steps: **Open in VS Code**, **Show in Finder** and **View on GitHub** (`gh browse`).
-- **History** below the changed files lists the commits of the worktree, newest first, as in VS Code. Click a commit to open it. Its changed files show below it in a tree of folders. Select a file to see its diff.
+- **History** below the changed files lists the commits of the worktree, newest first, as in VS Code. Click a commit to open it. Its changed files show below it in a tree of folders. Select a file to see the diff of the commit at that file.
   A merge commit shows the changes that it brought in. The list shows the last 1000 commits. Drag the line above **History** to change its height.
 - Select **Graph** above the commits to see the local branches of the project and how they merge. Each commit shows its branches and tags.
   To hide a branch, clear it in the **Branches** menu. The app keeps the hidden branches until it quits.
@@ -184,8 +185,9 @@ The app checks for conflicts with `git merge-tree`. It does not change your work
 - The safari button opens the page in your browser.
 - Type in the comment box and select **Comment** to add a comment with `gh pr comment`.
 - To see the files of the pull request, select **Pull Request** above the file list. The app loads the diff with `gh pr diff`.
+  The diff shows all files one after the other. Select a file to go to its diff.
   The review comments show below their lines, and the file list shows how many comments each file has.
-  A comment that is not on a line of the diff, for example an outdated comment, shows at the top of the diff.
+  A comment that is not on a line of the diff, for example an outdated comment, shows at the top of the diff of its file.
   To comment on a line, select the comment button next to it. The app adds the comment to the pull request with `gh api`.
 - **Merge** merges with a merge commit, a squash or a rebase, with `gh pr merge`. Then the app syncs, and removes the worktree and the branch, as a sync does.
 - If you merge on GitHub, select **Remove Worktree** in the pane to remove them.

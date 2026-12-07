@@ -97,9 +97,6 @@ public enum Parse {
         }
     }
 
-    /// For each line of a file diff, the place of a review comment on it, or nil if the line is not code.
-    public static func anchors(_ diff: String) -> [DiffAnchor?] { diffLines(diff).map(\.anchor) }
-
     /// Parses the review comments of a pull request from the GitHub API.
     public static func reviewComments(_ text: String) throws -> [ReviewComment] {
         let decoder = JSONDecoder()
@@ -109,12 +106,12 @@ public enum Parse {
     }
 
     /// Places the review comments of one file on the lines of its diff, oldest first.
-    /// `lines` maps the index of a diff line to its comments. A reply goes with the comment it replies to.
+    /// `lines` maps the id of a diff line to its comments. A reply goes with the comment it replies to.
     /// `other` has the comments with no line in the diff: outdated comments and comments on the whole file.
-    public static func place(_ comments: [ReviewComment], in diff: String) -> (lines: [Int: [ReviewComment]], other: [ReviewComment]) {
+    public static func place(_ comments: [ReviewComment], on diff: [DiffLine]) -> (lines: [Int: [ReviewComment]], other: [ReviewComment]) {
         guard !comments.isEmpty else { return ([:], []) }  // the diff of a worktree has no comments, so skip the work
         var index: [DiffAnchor: Int] = [:]
-        for (i, anchor) in anchors(diff).enumerated() { if let anchor, index[anchor] == nil { index[anchor] = i } }
+        for line in diff { if let anchor = line.anchor, index[anchor] == nil { index[anchor] = line.id } }
         var lines: [Int: [ReviewComment]] = [:], other: [ReviewComment] = []
         var placed: [Int: Int] = [:]  // comment id -> diff line
         for c in comments.sorted(by: { ($0.createdAt, $0.id) < ($1.createdAt, $1.id) }) {
