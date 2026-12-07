@@ -56,3 +56,10 @@ import Testing
     ])
     #expect(rows.map(\.width) == [2, 2, 1])
 }
+
+@Test func refLabelsMarkHeadAndDropTheDefaultBranchOfARemote() {
+    #expect(RefLabel.labels(["HEAD -> feature/x", "origin/main", "origin/HEAD", "tag: v1", "HEAD"]) == [
+        RefLabel(name: "feature/x", isHead: true), RefLabel(name: "origin/main", isHead: false),
+        RefLabel(name: "tag: v1", isHead: false), RefLabel(name: "HEAD", isHead: true),
+    ])
+}
