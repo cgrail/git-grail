@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **History** is below the changed files, as in VS Code, and no longer a tab. Click a commit to see its changed files below it in a tree of folders. The separate list of commit files is gone, so the page has one column less. Drag the line above **History** to change its height.
 - A normal clone and an added repo no longer have **New Worktree** or **Move to New Worktree…**. To work on another branch, switch the branch in the clone. Only the **Worktrees (Advanced)** layout makes feature worktrees.
 - While a sync or an action runs, the arrow of **Sync** turns. Before, a separate spinner showed in the button and the button did nothing.
 - In the History graph, each branch label stays on one line and no longer covers the next row. The branch of HEAD shows in bold, without "HEAD ->". The graph no longer shows "origin/HEAD".

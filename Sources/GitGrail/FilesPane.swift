@@ -37,7 +37,11 @@ struct FilesPane: View {
                 }
             }
             .overlay { if model.files.isEmpty { Text("No changes").foregroundStyle(.secondary) } }
-            .onChange(of: model.selectedFile) { Task { await model.loadDiff(wt) } }
+            .onChange(of: model.selectedFile) {
+                // The diff shows one file. A changed file takes the place of a file of a commit.
+                if model.selectedFile != nil { model.selectedCommitFile = nil }
+                Task { await model.loadDiff(wt) }
+            }
             Divider()
             VStack(alignment: .trailing, spacing: 6) {
                 TextField("Commit message", text: $message, axis: .vertical).lineLimit(2...5)

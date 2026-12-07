@@ -63,3 +63,17 @@ import Testing
         RefLabel(name: "tag: v1", isHead: false), RefLabel(name: "HEAD", isHead: true),
     ])
 }
+
+@Test func fileTreePutsFoldersFirstAndJoinsAFolderWithItsOnlyFolder() {
+    let tree = FileNode.tree(["README.md", "Sources/App/b.swift", "Sources/App/a.swift", "Tests/x.swift", "Tests/Unit/y.swift"])
+    #expect(tree == [
+        FileNode(name: "Sources/App", path: "Sources/App", children: [
+            FileNode(name: "a.swift", path: "Sources/App/a.swift"), FileNode(name: "b.swift", path: "Sources/App/b.swift"),
+        ]),
+        FileNode(name: "Tests", path: "Tests", children: [
+            FileNode(name: "Unit", path: "Tests/Unit", children: [FileNode(name: "y.swift", path: "Tests/Unit/y.swift")]),
+            FileNode(name: "x.swift", path: "Tests/x.swift"),
+        ]),
+        FileNode(name: "README.md", path: "README.md"),
+    ])
+}
