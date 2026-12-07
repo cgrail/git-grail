@@ -249,13 +249,15 @@ struct Fixture {
     #expect(try await Git.remoteBranches(repo: f.repo) == ["main"])
 }
 
-@Test func diffShowsTrackedAndUntrackedFiles() async throws {
+@Test func diffsShowTrackedAndUntrackedFilesInTheOrderOfTheList() async throws {
     let f = try await Fixture()
     try f.write(f.repo, "a.txt", "two\n")
-    try f.write(f.repo, "n.txt", "new\n")
+    for i in 0..<9 { try f.write(f.repo, "n\(i).txt", "new \(i)\n") }  // more files than git processes at the same time
     let files = try await Git.changes(f.repo)
-    #expect(try await Git.diff(f.repo, file: files[0]).contains("+two"))
-    #expect(try await Git.diff(f.repo, file: files[1]).contains("+new"))
+    let diffs = await Git.diffs(f.repo, files: files)
+    #expect(diffs.map(\.path) == ["a.txt"] + (0..<9).map { "n\($0).txt" })
+    #expect(diffs[0].diff.contains("+two"))
+    #expect(diffs.dropFirst().enumerated().allSatisfy { $1.diff.contains("+new \($0)") })
 }
 
 @Test func resetFileAndUndoAllCanBeRedone() async throws {

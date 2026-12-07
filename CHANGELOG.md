@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The diff shows all files one after the other, as on GitHub. This is true for the changes, a commit and a pull request. Select a file in the list to go to its diff. Each file has a header with its path and the number of added and removed lines. The header stays at the top while you scroll through its file. The arrow in the header hides or shows the lines of the file.
 - **History** is below the changed files, as in VS Code, and no longer a tab. Click a commit to see its changed files below it in a tree of folders. The separate list of commit files is gone, so the page has one column less. Drag the line above **History** to change its height.
 - A normal clone and an added repo no longer have **New Worktree** or **Move to New Worktree…**. To work on another branch, switch the branch in the clone. Only the **Worktrees (Advanced)** layout makes feature worktrees.
 - While a sync or an action runs, the arrow of **Sync** turns. Before, a separate spinner showed in the button and the button did nothing.

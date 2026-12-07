@@ -2,7 +2,7 @@ import GrailCore
 import SwiftUI
 
 /// The commits of the worktree, newest first, below the changed files, as in VS Code.
-/// Open a commit to see its changed files in a tree of folders. Select a file to see its diff.
+/// Open a commit to see its changed files in a tree of folders. Select a file to see the diff of the commit at that file.
 /// The graph shows the branches of the project and how they merge. The user can hide branches.
 struct HistoryPane: View {
     @Environment(AppModel.self) private var model
@@ -53,7 +53,7 @@ struct HistoryPane: View {
         }
         .task(id: "\(heads) \(graph)") { await model.loadHistory(wt, graph: graph) }
         .onChange(of: model.selectedCommitFile) {
-            // The diff shows one file. A file of a commit takes the place of a changed file, and gives it back when it goes.
+            // The diff shows the files of a commit in place of the changes, and gives the changes back when no file is selected.
             if model.selectedCommitFile != nil {
                 model.selectedFile = nil
             } else if model.selectedFile == nil {

@@ -60,6 +60,31 @@ extension View {
     func codeFont() -> some View { font(.system(size: 12, design: .monospaced)) }
 }
 
+/// The header of one file in the diff: an arrow that hides or shows the lines, the path, and the counts of added and removed lines.
+/// It stays at the top while the lines of its file scroll below it.
+struct FileHeader: View {
+    let file: DiffFile
+    @Binding var open: Bool
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Button { open.toggle() } label: {
+                Image(systemName: open ? "chevron.down" : "chevron.right").frame(width: 12)
+            }
+            .buttonStyle(.borderless)
+            .help(open ? "Hide the lines of this file" : "Show the lines of this file")
+            Text(file.path).fontWeight(.semibold)
+            Text("+\(file.added)").foregroundStyle(.green)
+            Text("-\(file.removed)").foregroundStyle(.red)
+        }
+        .codeFont()
+        .padding(.horizontal, 6).padding(.vertical, 5)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(nsColor: .windowBackgroundColor))
+        .overlay(alignment: .bottom) { Divider() }
+    }
+}
+
 /// A line as the diff text has it.
 struct ClassicRow: View {
     let line: DiffLine

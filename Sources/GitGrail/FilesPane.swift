@@ -38,9 +38,8 @@ struct FilesPane: View {
             }
             .overlay { if model.files.isEmpty { Text("No changes").foregroundStyle(.secondary) } }
             .onChange(of: model.selectedFile) {
-                // The diff shows one file. A changed file takes the place of a file of a commit.
+                // The diff shows the changes or the files of a commit. A changed file brings back the changes.
                 if model.selectedFile != nil { model.selectedCommitFile = nil }
-                Task { await model.loadDiff(wt) }
             }
             Divider()
             VStack(alignment: .trailing, spacing: 6) {
@@ -118,7 +117,7 @@ struct NoChangesView: View {
     }
 }
 
-/// The files of the pull request on GitHub. Select a file to see its diff, its review comments, and comment on its lines.
+/// The files of the pull request on GitHub. Select a file to go to its diff, with its review comments.
 struct PullRequestFiles: View {
     @Environment(AppModel.self) private var model
     let wt: String
